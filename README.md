@@ -72,7 +72,9 @@ src/
     api/sync/route.ts           sincronización para cron
   components/                   tarjetas, formularios, botones
   lib/
-    db.ts                       persistencia (JSON local, serializada)
+    db.ts                       elige JSON o Postgres según el entorno
+    db-json.ts                  persistencia local (data/db.json)
+    db-postgres.ts              persistencia en Postgres (producción)
     sync.ts                     datos reales de ESPN
     google.ts / auth.ts         OAuth y sesión
     scoring.ts                  puntos y clasificación
@@ -84,13 +86,28 @@ data/db.json                    base de datos local (gitignored)
 
 `npm run build && npm start`, o Vercel.
 
-Dos avisos:
+**Base de datos.** En local no hay que configurar nada: se usa `data/db.json`.
+En cuanto defines `DATABASE_URL`, la app usa Postgres (Neon, Supabase, RDS…) y
+crea el esquema sola en el primer arranque. En Vercel el sistema de ficheros es
+efímero, así que la variable es obligatoria allí:
 
-1. El almacenamiento en JSON necesita **disco persistente**. En Vercel el
-   sistema de ficheros es efímero: para producción de verdad cambia
-   `src/lib/db.ts` por Postgres/Supabase (solo se toca ese fichero).
-2. Define `APP_URL` con el dominio real; si no, el redirect de Google apunta a
-   localhost.
+1. Crea un proyecto en [Neon](https://neon.tech) (plan gratis) y copia la
+   cadena de conexión **pooled**.
+2. En Vercel → *Settings → Environment Variables*:
+
+   ```
+   DATABASE_URL=postgresql://...
+   APP_URL=https://tu-dominio.vercel.app
+   CRON_SECRET=<cadena aleatoria>
+   GOOGLE_CLIENT_ID=...
+   GOOGLE_CLIENT_SECRET=...
+   ```
+
+3. Deploy. Las tablas (`groups`, `players`, `fixtures`, `predictions`, `meta`)
+   se crean en la primera petición.
+
+Define siempre `APP_URL` con el dominio real; si no, el redirect de Google
+apunta a localhost.
 
 ## Comandos
 
@@ -99,7 +116,7 @@ npm run dev         # desarrollo
 npm run build       # build de producción
 npm run lint        # eslint
 npm run typecheck   # tsc
-npm run db:reset    # borra data/db.json (grupos y pronósticos incluidos)
+npm run db:reset    # borra grupos y pronósticos (JSON local o Postgres)
 ```
 
 ## Ideas para la v2
