@@ -1,0 +1,131 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import {
+  clearPendingIdentity,
+  clearSession,
+  getCurrentPlayer,
+  readPendingIdentity,
+  setSession,
+} from "./auth";
+import {
+  createGroup,
+  getFixtures,
+  getGroupById,
+  joinGroup,
+  upsertPrediction,
+} from "./db";
+import { syncFixtures } from "./sync";
+
+export type FormState = { error: string } | null;
+
+function cleanName(value: FormDataEntryValue | null, max: number): string {
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+export async function createGroupAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const groupName = cleanName(formData.get("groupName"), 40);
+  const playerName = cleanName(formData.get("playerName"), 20);
+
+  if (groupName.length < 2) return { error: "Ponle un nombre al grupo (2 letras mínimo)." };
+  if (playerName.length < 2) return { error: "¿Cómo te llamas? (2 letras mínimo)." };
+
+  const identity = await readPendingIdentity();
+  const { group, player } = await createGroup(groupName, playerName, identity);
+  await setSession(player);
+  await clearPendingIdentity();
+  redirect(`/g/${group.code}`);
+}
+
+export async function joinGroupAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const code = String(formData.get("code") ?? "");
+  const playerName = cleanName(formData.get("playerName"), 20);
+
+  if (playerName.length < 2) return { error: "¿Cómo te llamas? (2 letras mínimo)." };
+
+  const identity = await readPendingIdentity();
+  const result = await joinGroup(code, playerName, identity);
+  if ("error" in result) return { error: result.error };
+
+  await setSession(result.player);
+  await clearPendingIdentity();
+  redirect(`/g/${result.group.code}`);
+}
+
+/** "No soy yo": descarta la cuenta de Google pendiente. */
+export async function forgetGoogleAction() {
+  await clearPendingIdentity();
+  redirect("/");
+}
+
+export async function leaveGroupAction() {
+  await clearSession();
+  redirect("/");
+}
+
+export type SaveResult = { ok: true } | { ok: false; error: string };
+
+export async function savePrediction(
+  fixtureId: string,
+  home: number,
+  away: number,
+): Promise<SaveResult> {
+  const player = await getCurrentPlayer();
+  if (!player) return { ok: false, error: "Tu sesión ha caducado. Vuelve a entrar." };
+
+  const group = await getGroupById(player.groupId);
+  if (!group) return { ok: false, error: "Grupo no encontrado." };
+
+  const fixtures = await getFixtures();
+  const fixture = fixtures.find((f) => f.id === fixtureId);
+  if (!fixture) return { ok: false, error: "Partido no encontrado." };
+
+  if (fixture.status !== "scheduled" || Date.parse(fixture.kickoff) <= Date.now()) {
+    return { ok: false, error: "Este partido ya ha empezado, no se puede cambiar." };
+  }
+
+  const h = Math.trunc(home);
+  const a = Math.trunc(away);
+  if (!Number.isFinite(h) || !Number.isFinite(a) || h < 0 || a < 0 || h > 20 || a > 20) {
+    return { ok: false, error: "Marcador no válido." };
+  }
+
+  await upsertPrediction({
+    groupId: group.id,
+    playerId: player.id,
+    fixtureId,
+    home: h,
+    away: a,
+  });
+
+  revalidatePath(`/g/${group.code}`);
+  return { ok: true };
+}
+
+export type RefreshResult =
+  | { ok: true; updatedAt: string }
+  | { ok: false; error: string };
+
+/** Botón "actualizar resultados": fuerza una sincronización con la API. */
+export async function refreshFixturesAction(): Promise<RefreshResult> {
+  const player = await getCurrentPlayer();
+  if (!player) return { ok: false, error: "Tu sesión ha caducado." };
+
+  const result = await syncFixtures();
+  if (!result.ok) return { ok: false, error: result.error };
+
+  const group = await getGroupById(player.groupId);
+  if (group) revalidatePath(`/g/${group.code}`);
+
+  return { ok: true, updatedAt: result.updatedAt };
+}
