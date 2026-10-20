@@ -124,6 +124,41 @@ const started = useStarted(kickoff);  // hook con useEffect + interval
 
 ---
 
+## Pronósticos Retroactivos
+
+### Scripts disponibles
+1. **`scripts/generate-template.mjs`**: genera plantilla JSON con partidos terminados de una jornada.
+   ```bash
+   node scripts/generate-template.mjs --matchday 3 --group PglNM93Nh_OU --player "Sergio Regueiro"
+   ```
+2. **`scripts/load-predictions.mjs`**: carga pronósticos desde JSON a la DB.
+   ```bash
+   node scripts/load-predictions.mjs plantilla.json --simular   # preview
+   node scripts/load-predictions.mjs plantilla.json             # cargar
+   ```
+
+### Formatos JSON soportados
+- **Grupal**: `{ "group": "slug", "matches": [{ "fixture": "A - B", "scores": { "Jugador": "2-1" } }] }`
+- **Jugador-centrado**: `{ "group": "slug", "player": "Nombre", "matches": [{ "fixture": "A - B", "score": "2-1" }] }`
+- **Por jornadas**: `{ "group": "slug", "matchdays": [{ "matchday": 3, "matches": [{ "fixture": "A - B", "score": "2-1" }] }] }`
+
+### Reglas del loader
+- Partidos se identifican por texto "Local - Visitante" (nombre completo o abreviatura).
+- Jugadores se identifican por tokens normalizados (nombre corto funciona si es unívoco).
+- Scores vacíos se saltan (plantilla rellenable progresivamente).
+- Partidos no terminados se rechazan salvo `--allow-unfinished`.
+- Pronósticos existentes se preservan salvo `--overwrite`.
+- `--simular` / `--dry-run` nunca escriben.
+
+### Flujo completo
+1. Generar plantilla: `node scripts/generate-template.mjs --matchday N --group SLUG --player "Nombre"`
+2. Rellenar scores en el JSON.
+3. Preview: `node scripts/load-predictions.mjs plantilla.json --simular`
+4. Cargar: `node scripts/load-predictions.mjs plantilla.json`
+5. Commit del JSON actualizado.
+
+---
+
 ## No Spoilers Mode
 
 - Cookie `porra_nospoilers` (httpOnly, 1 año).
