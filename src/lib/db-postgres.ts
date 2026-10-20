@@ -670,10 +670,6 @@ export async function applyFixtures(
          set value = excluded.value, updated_at = excluded.updated_at`,
       [source],
     );
-    await client.query(
-      "insert into sync_runs (source, fixtures) values ($1, $2)",
-      [source, fixtures.length],
-    );
     await client.query("commit");
   } catch (error) {
     await client.query("rollback");

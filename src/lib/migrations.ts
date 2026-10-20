@@ -128,13 +128,6 @@ export const MIGRATIONS: Migration[] = [
         updated_at timestamptz not null default now()
       );
 
-      create table if not exists sync_runs (
-        id uuid primary key default gen_random_uuid(),
-        source text not null,
-        fixtures integer not null,
-        created_at timestamptz not null default now()
-      );
-
       -- Reglas de validación (idempotentes, por si la tabla ya existía).
       do $$
       begin
@@ -277,6 +270,14 @@ export const MIGRATIONS: Migration[] = [
     sql: `
       alter table fixtures add column if not exists live_clock text;
       alter table fixtures add column if not exists live_phase text;
+    `,
+  },
+  {
+    // `sync_runs` era un log de auditoría de sincronizaciones que nunca se
+    // consultaba. Se elimina para simplificar el esquema.
+    version: "005_drop_sync_runs",
+    sql: `
+      drop table if exists sync_runs;
     `,
   },
 ];
