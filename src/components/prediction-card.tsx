@@ -126,7 +126,13 @@ function PointsStamp({ points }: { points: number | null }) {
   );
 }
 
-export function PredictionCard({ fixture }: { fixture: FixtureView }) {
+export function PredictionCard({
+  fixture,
+  hideResult = false,
+}: {
+  fixture: FixtureView;
+  hideResult?: boolean;
+}) {
   const router = useRouter();
   const started = useStarted(fixture.kickoff);
   const [home, setHome] = useState(fixture.prediction?.home ?? 0);
@@ -139,7 +145,10 @@ export function PredictionCard({ fixture }: { fixture: FixtureView }) {
   const editable = fixture.status === "scheduled" && !started;
   const finished = fixture.status === "finished";
   const winner =
-    finished && fixture.homeScore !== null && fixture.awayScore !== null
+    !hideResult &&
+    finished &&
+    fixture.homeScore !== null &&
+    fixture.awayScore !== null
       ? Math.sign(fixture.homeScore - fixture.awayScore)
       : 0;
 
@@ -261,6 +270,14 @@ export function PredictionCard({ fixture }: { fixture: FixtureView }) {
 
               {editable ? (
                 <Stepper value={row.value} onChange={row.set} label={row.name} />
+              ) : hideResult ? (
+                <span
+                  aria-label="Resultado oculto"
+                  title="Resultado oculto"
+                  className="w-9 text-right font-mono text-lg font-bold tabular-nums text-ink-faint"
+                >
+                  –
+                </span>
               ) : (
                 <span
                   className={`w-9 text-right font-mono text-lg font-bold tabular-nums ${
@@ -283,7 +300,9 @@ export function PredictionCard({ fixture }: { fixture: FixtureView }) {
         >
           {hint}
         </span>
-        {finished ? <PointsStamp points={fixture.points} /> : null}
+        {finished && !hideResult ? (
+          <PointsStamp points={fixture.points} />
+        ) : null}
       </footer>
     </article>
   );

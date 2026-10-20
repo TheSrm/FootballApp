@@ -28,6 +28,10 @@ descarga el calendario real de la Champions en el primer arranque.
   partido, no al empezar la jornada. Se valida en el servidor.
 - **En directo**: mientras se juega, la ficha muestra el minuto y la fase que
   publica ESPN (`1T`, `Descanso`, `2T`, prórroga o penaltis).
+- **Sin spoilers**: el interruptor de la cabecera oculta los marcadores, la
+  clasificación y la evolución mientras la jornada tenga algún partido sin
+  terminar. Se destapan solos al acabar el último; la preferencia se guarda en
+  una cookie del navegador.
 - **Evolución**: gráfica de puntos acumulados jornada a jornada, con una línea
   por jugador y el total de cada uno.
 - **Puntuación**: 3 pts marcador exacto, 1 pt acertar el ganador (o el empate),

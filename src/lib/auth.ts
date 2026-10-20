@@ -138,3 +138,29 @@ export async function readIdentity(): Promise<GoogleIdentity | null> {
 export async function forgetIdentity() {
   (await cookies()).delete(IDENTITY_COOKIE);
 }
+
+/* --- Modo sin spoilers -------------------------------------------------- */
+
+const NO_SPOILERS_COOKIE = "porra_nospoilers";
+
+/** ¿Este navegador quiere ocultar los resultados hasta el final de la jornada? */
+export async function readNoSpoilers(): Promise<boolean> {
+  return (await cookies()).get(NO_SPOILERS_COOKIE)?.value === "1";
+}
+
+export async function toggleNoSpoilers(): Promise<boolean> {
+  const store = await cookies();
+  const next = store.get(NO_SPOILERS_COOKIE)?.value !== "1";
+  if (next) {
+    store.set(NO_SPOILERS_COOKIE, "1", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure,
+      path: "/",
+      maxAge: MAX_AGE,
+    });
+  } else {
+    store.delete(NO_SPOILERS_COOKIE);
+  }
+  return next;
+}

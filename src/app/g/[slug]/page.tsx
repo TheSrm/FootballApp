@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getCurrentPlayer, readIdentity, readPendingIdentity } from "@/lib/auth";
+import {
+  getCurrentPlayer,
+  readIdentity,
+  readNoSpoilers,
+  readPendingIdentity,
+} from "@/lib/auth";
 import { getFixtures, getGroupBySlug, getPlayers, getPredictions, getSyncMeta } from "@/lib/db";
 import { formatKickoff, formatRelative } from "@/lib/format";
 import { buildEvolution, buildStandings, pointsFor } from "@/lib/scoring";
@@ -14,7 +19,7 @@ import { LiveRefresh } from "@/components/live-refresh";
 import { PredictionCard, type FixtureView } from "@/components/prediction-card";
 import { RefreshButton } from "@/components/refresh-button";
 import { ShareButton } from "@/components/share-button";
-import { leaveGroupAction } from "@/lib/actions";
+import { leaveGroupAction, toggleNoSpoilersAction } from "@/lib/actions";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -54,6 +59,7 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
   }
 
   const identity = await readIdentity();
+  const noSpoilers = await readNoSpoilers();
 
   // Datos reales: 10 minutos por defecto; 90 segundos si hay partidos en juego.
   // (En directo la página además se refresca sola cada dos minutos.)
@@ -113,6 +119,22 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
   const selected = matchdays.includes(requested) ? requested : auto;
   const current = views.filter((v) => v.matchday === selected);
 
+  // Sin spoilers: la jornada se destapa cuando termina su último partido.
+  const selectedStarted = current.some((view) => view.status !== "scheduled");
+  const hideMatchday =
+    noSpoilers &&
+    selectedStarted &&
+    !current.every((view) => view.status === "finished");
+
+  const anyOpenMatchday = matchdays.some((matchday) => {
+    const games = views.filter((view) => view.matchday === matchday);
+    return (
+      games.some((view) => view.status !== "scheduled") &&
+      !games.every((view) => view.status === "finished")
+    );
+  });
+  const hideStandings = noSpoilers && anyOpenMatchday;
+
   const predicted = current.filter((v) => v.prediction).length;
   const standings = buildStandings(players, predictions, fixtures);
   const evolution = buildEvolution(players, predictions, fixtures);
@@ -143,7 +165,7 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
           <span>
             {players.length} {players.length === 1 ? "jugador" : "jugadores"}
           </span>
-          <span className="flex items-baseline gap-2">
+          <span className="flex flex-wrap items-baseline gap-2">
             <span className="flex items-baseline gap-1.5">
               {me.avatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -173,6 +195,19 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
                 Mis porras
               </Link>
             ) : null}
+            <form action={toggleNoSpoilersAction}>
+              <button
+                type="submit"
+                title={
+                  noSpoilers
+                    ? "Volver a mostrar los resultados"
+                    : "Ocultar los resultados hasta el final de la jornada"
+                }
+                className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+              >
+                {noSpoilers ? "Ver resultados" : "Sin spoilers"}
+              </button>
+            </form>
             <form action={leaveGroupAction}>
               <button
                 type="submit"
@@ -213,9 +248,24 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
           })}
         </nav>
 
+        {hideMatchday ? (
+          <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
+            Sin spoilers: los resultados de esta jornada se verán cuando termine
+            el último partido.
+          </p>
+        ) : null}
+
         <div className="divide-y divide-rule">
           {current.map((fixture) => (
-            <PredictionCard key={fixture.id} fixture={fixture} />
+            <PredictionCard
+              key={fixture.id}
+              fixture={
+                hideMatchday
+                  ? { ...fixture, homeScore: null, awayScore: null, points: null }
+                  : fixture
+              }
+              hideResult={hideMatchday}
+            />
           ))}
         </div>
 
@@ -237,26 +287,35 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
       <section className="mt-9">
         <div className="flex items-baseline justify-between border-b border-ink/20 pb-2">
           <h2 className="font-display text-[19px]">Clasificación</h2>
-          {myPosition > 0 ? (
+          {hideStandings ? (
+            <span className="eyebrow">Sin spoilers</span>
+          ) : myPosition > 0 ? (
             <span className="eyebrow">
               Vas {myPosition}º · {standings[myPosition - 1]?.points ?? 0} pts
             </span>
           ) : null}
         </div>
 
-        <div>
-          {standings.map((row, index) => (
-            <StandingRow
-              key={row.playerId}
-              row={row}
-              position={index + 1}
-              isMe={row.playerId === me.id}
-            />
-          ))}
-        </div>
+        {hideStandings ? (
+          <p className="py-4 text-[12px] leading-relaxed text-ink-faint">
+            Oculta hasta que termine el último partido de la jornada. La
+            clasificación y la evolución volverán solas.
+          </p>
+        ) : (
+          <div>
+            {standings.map((row, index) => (
+              <StandingRow
+                key={row.playerId}
+                row={row}
+                position={index + 1}
+                isMe={row.playerId === me.id}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
-      {evolution.matchdays.length > 0 ? (
+      {!hideStandings && evolution.matchdays.length > 0 ? (
         <section className="mt-9">
           <div className="flex items-baseline justify-between border-b border-ink/20 pb-2">
             <h2 className="font-display text-[19px]">Evolución</h2>

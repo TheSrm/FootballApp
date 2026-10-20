@@ -10,6 +10,7 @@ import {
   readIdentity,
   readPendingIdentity,
   setSession,
+  toggleNoSpoilers,
 } from "./auth";
 import {
   createGroup,
@@ -89,6 +90,12 @@ export async function openGroupAction(formData: FormData) {
 export async function leaveGroupAction() {
   await clearSession();
   redirect("/");
+}
+
+/** Activa o desactiva el modo sin spoilers de este navegador. */
+export async function toggleNoSpoilersAction() {
+  await toggleNoSpoilers();
+  revalidatePath("/g/[slug]", "page");
 }
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
