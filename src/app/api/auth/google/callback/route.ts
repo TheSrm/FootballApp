@@ -4,10 +4,12 @@ import {
   clearPendingIdentity,
   getCurrentPlayer,
   readOAuthState,
+  rememberIdentity,
   setPendingIdentity,
   setSession,
 } from "@/lib/auth";
-import { findPlayersByGoogleSub, getGroupById, linkGoogle } from "@/lib/db";
+import { getGroupById, linkGoogle } from "@/lib/db";
+import { listMemberships, slugFromPath } from "@/lib/memberships";
 import { getGoogleConfig, sealIdentity, type GoogleIdentity } from "@/lib/google";
 
 export const dynamic = "force-dynamic";
@@ -73,6 +75,9 @@ export async function GET(request: NextRequest) {
     return fail("google");
   }
 
+  // Recordamos la cuenta para poder ofrecer «Tus porras» más adelante.
+  await rememberIdentity(identity);
+
   // Vincular con la ficha en la que ya está jugando.
   if (stored.link) {
     const player = await getCurrentPlayer();
@@ -86,13 +91,26 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // ¿Ya tiene ficha en algún grupo? Entra directo a la última.
-  const memberships = await findPlayersByGoogleSub(identity.sub);
-  if (memberships.length > 0) {
-    await setSession(memberships[0]);
+  const memberships = await listMemberships(identity.sub);
+  const targetSlug = slugFromPath(stored.next);
+
+  // Si venía de un enlace, entra en esa porra; si no, en la suya si solo tiene una.
+  const membership = targetSlug
+    ? memberships.find((m) => m.group.slug === targetSlug)
+    : memberships.length === 1
+      ? memberships[0]
+      : null;
+
+  if (membership) {
+    await setSession(membership.player);
     await clearPendingIdentity();
-    const group = await getGroupById(memberships[0].groupId);
-    if (group) return NextResponse.redirect(new URL(`/g/${group.slug}`, origin));
+    return NextResponse.redirect(new URL(`/g/${membership.group.slug}`, origin));
+  }
+
+  // Juega en varias y no venía de ninguna: que elija.
+  if (!targetSlug && memberships.length > 1) {
+    await clearPendingIdentity();
+    return NextResponse.redirect(new URL("/porras", origin));
   }
 
   // Cuenta nueva: volvemos a donde estaba con el nombre ya rellenado.

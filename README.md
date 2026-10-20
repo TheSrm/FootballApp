@@ -20,6 +20,9 @@ descarga el calendario real de la Champions en el primer arranque.
 - **Identidad**: puedes entrar con Google (opcional) o simplemente con tu
   nombre dentro del grupo. La sesión se guarda en una cookie `httpOnly` con un
   token aleatorio; si vuelves con el mismo nombre, recuperas tus puntos.
+- **Varias porras**: con Google puedes jugar en varias a la vez. Al abrir un
+  enlace entras en esa porra; al iniciar sesión sin enlace, si juegas en más de
+  una eliges en `/porras` (la portada recuerda con qué cuenta entraste).
 - **Cierre por partido**: los pronósticos se bloquean en el kickoff de cada
   partido, no al empezar la jornada. Se valida en el servidor.
 - **Puntuación**: 3 pts marcador exacto, 1 pt acertar el ganador (o el empate),
@@ -65,7 +68,8 @@ Quien ya esté jugando puede vincular su cuenta desde la cabecera del grupo.
 ```
 src/
   app/
-    page.tsx                    landing: entrar con Google, crear o unirse
+    page.tsx                    landing: entrar con Google, crear el grupo
+    porras/page.tsx             tus porras cuando juegas en varias
     g/[slug]/page.tsx           jornada, pronósticos y clasificación
     reglas/page.tsx
     api/auth/google/            inicio y callback de OAuth
@@ -77,6 +81,7 @@ src/
     db-postgres.ts              persistencia en Postgres (producción)
     sync.ts                     datos reales de ESPN
     google.ts / auth.ts         OAuth y sesión
+    memberships.ts              porras de una misma cuenta de Google
     scoring.ts                  puntos y clasificación
     fallback.ts                 calendario de respaldo (sin conexión)
 data/db.json                    base de datos local (gitignored)

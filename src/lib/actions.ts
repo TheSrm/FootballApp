@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import {
   clearPendingIdentity,
   clearSession,
+  forgetIdentity,
   getCurrentPlayer,
+  readIdentity,
   readPendingIdentity,
   setSession,
 } from "./auth";
@@ -13,6 +15,7 @@ import {
   createGroup,
   getFixtures,
   getGroupById,
+  getPlayer,
   joinGroup,
   upsertPrediction,
 } from "./db";
@@ -37,7 +40,7 @@ export async function createGroupAction(
   if (groupName.length < 2) return { error: "Ponle un nombre al grupo (2 letras mínimo)." };
   if (playerName.length < 2) return { error: "¿Cómo te llamas? (2 letras mínimo)." };
 
-  const identity = await readPendingIdentity();
+  const identity = (await readPendingIdentity()) ?? (await readIdentity());
   const { group, player } = await createGroup(groupName, playerName, identity);
   await setSession(player);
   await clearPendingIdentity();
@@ -53,7 +56,7 @@ export async function joinGroupAction(
 
   if (playerName.length < 2) return { error: "¿Cómo te llamas? (2 letras mínimo)." };
 
-  const identity = await readPendingIdentity();
+  const identity = (await readPendingIdentity()) ?? (await readIdentity());
   const result = await joinGroup(slug, playerName, identity);
   if ("error" in result) return { error: result.error };
 
@@ -62,10 +65,25 @@ export async function joinGroupAction(
   redirect(`/g/${result.group.slug}`);
 }
 
-/** "No soy yo": descarta la cuenta de Google pendiente. */
+/** "No soy yo": descarta la cuenta de Google de este navegador. */
 export async function forgetGoogleAction() {
   await clearPendingIdentity();
+  await forgetIdentity();
   redirect("/");
+}
+
+/** Entra en una porra en la que ya juega esta cuenta (desde «Tus porras»). */
+export async function openGroupAction(formData: FormData) {
+  const playerId = String(formData.get("playerId") ?? "");
+  const identity = await readIdentity();
+  const player = playerId ? await getPlayer(playerId) : null;
+
+  // Solo puedes abrir fichas que pertenezcan a tu cuenta de Google.
+  if (!identity || !player || player.googleSub !== identity.sub) redirect("/porras");
+
+  await setSession(player);
+  const group = await getGroupById(player.groupId);
+  redirect(group ? `/g/${group.slug}` : "/porras");
 }
 
 export async function leaveGroupAction() {

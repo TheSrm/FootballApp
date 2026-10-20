@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { LandingForms } from "@/components/landing-forms";
 import { GoogleButton } from "@/components/google-button";
 import { forgetGoogleAction } from "@/lib/actions";
-import { getCurrentPlayer, readPendingIdentity } from "@/lib/auth";
+import { getCurrentPlayer, readIdentity } from "@/lib/auth";
 import { getGroupById } from "@/lib/db";
 import { seasonLabel } from "@/lib/format";
 import { isGoogleEnabled } from "@/lib/google";
@@ -30,7 +30,7 @@ export default async function HomePage({
   // Enlaces antiguos repartidos como /?code=XXXX.
   if (code) redirect(`/g/${code}`);
 
-  const pending = await readPendingIdentity();
+  const identity = await readIdentity();
   const googleEnabled = isGoogleEnabled();
   const authError = auth ? (AUTH_ERRORS[auth] ?? null) : null;
 
@@ -55,25 +55,31 @@ export default async function HomePage({
       </header>
 
       <div className="mt-10 border-t border-rule pt-8">
-        {googleEnabled ? (
-          pending ? (
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border border-rule bg-card px-4 py-3">
-              <div className="flex items-center gap-3">
-                {pending.picture ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={pending.picture}
-                    alt=""
-                    width={28}
-                    height={28}
-                    className="size-7 rounded-full"
-                  />
-                ) : null}
-                <div>
-                  <p className="eyebrow">Conectado con Google</p>
-                  <p className="mt-1 text-[13px] text-ink">{pending.email}</p>
-                </div>
+        {identity ? (
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border border-rule bg-card px-4 py-3">
+            <div className="flex items-center gap-3">
+              {identity.picture ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={identity.picture}
+                  alt=""
+                  width={28}
+                  height={28}
+                  className="size-7 rounded-full"
+                />
+              ) : null}
+              <div>
+                <p className="eyebrow">Conectado con Google</p>
+                <p className="mt-1 text-[13px] text-ink">{identity.email}</p>
               </div>
+            </div>
+            <span className="flex items-center gap-4">
+              <Link
+                href="/porras"
+                className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+              >
+                Tus porras
+              </Link>
               <form action={forgetGoogleAction}>
                 <button
                   type="submit"
@@ -82,17 +88,17 @@ export default async function HomePage({
                   No soy yo
                 </button>
               </form>
+            </span>
+          </div>
+        ) : googleEnabled ? (
+          <div className="mb-8">
+            <GoogleButton />
+            <div className="my-7 flex items-center gap-3">
+              <span className="h-px flex-1 bg-rule" />
+              <span className="eyebrow">o crea el grupo con tu nombre</span>
+              <span className="h-px flex-1 bg-rule" />
             </div>
-          ) : (
-            <div className="mb-8">
-              <GoogleButton />
-              <div className="my-7 flex items-center gap-3">
-                <span className="h-px flex-1 bg-rule" />
-                <span className="eyebrow">o crea el grupo con tu nombre</span>
-                <span className="h-px flex-1 bg-rule" />
-              </div>
-            </div>
-          )
+          </div>
         ) : null}
 
         {authError ? (
@@ -101,7 +107,7 @@ export default async function HomePage({
           </p>
         ) : null}
 
-        <LandingForms defaultName={pending?.name ?? ""} />
+        <LandingForms defaultName={identity?.name ?? ""} />
       </div>
 
       <section className="mt-12 grid gap-6 border-t border-rule pt-6 sm:grid-cols-3 sm:gap-8">

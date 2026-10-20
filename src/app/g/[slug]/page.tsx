@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getCurrentPlayer, readPendingIdentity } from "@/lib/auth";
+import { getCurrentPlayer, readIdentity, readPendingIdentity } from "@/lib/auth";
 import { getFixtures, getGroupBySlug, getPlayers, getPredictions, getSyncMeta } from "@/lib/db";
 import { formatKickoff, formatRelative } from "@/lib/format";
 import { buildStandings, pointsFor } from "@/lib/scoring";
@@ -51,6 +51,8 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
       />
     );
   }
+
+  const identity = await readIdentity();
 
   // Datos reales: 10 minutos por defecto; 90 segundos si hay partidos en juego.
   // (En directo la página además se refresca sola cada dos minutos.)
@@ -155,6 +157,14 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
               >
                 Vincular Google
               </a>
+            ) : null}
+            {identity ? (
+              <Link
+                href="/porras"
+                className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+              >
+                Mis porras
+              </Link>
             ) : null}
             <form action={leaveGroupAction}>
               <button

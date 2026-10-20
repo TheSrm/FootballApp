@@ -1,10 +1,19 @@
 import { cookies } from "next/headers";
 import { getPlayer } from "./db";
 import type { Player } from "./types";
-import { openIdentity, OAUTH_COOKIE, PENDING_COOKIE, type GoogleIdentity } from "./google";
+import {
+  openIdentity,
+  sealIdentity,
+  OAUTH_COOKIE,
+  PENDING_COOKIE,
+  type GoogleIdentity,
+} from "./google";
 
 const COOKIE = "porra_session";
 const MAX_AGE = 60 * 60 * 24 * 365;
+// Cuenta de Google recordada: sirve para listar tus porras sin sesión activa.
+const IDENTITY_COOKIE = "porra_google";
+const IDENTITY_MAX_AGE = 60 * 60 * 24 * 180;
 const secure = process.env.NODE_ENV === "production";
 
 export type Session = { playerId: string; token: string };
@@ -102,4 +111,28 @@ export async function setPendingIdentity(sealed: string) {
 
 export async function clearPendingIdentity() {
   (await cookies()).delete(PENDING_COOKIE);
+}
+
+/* --- Cuenta de Google recordada ----------------------------------------- */
+
+export async function rememberIdentity(identity: GoogleIdentity) {
+  const sealed = sealIdentity(identity);
+  if (!sealed) return;
+  (await cookies()).set(IDENTITY_COOKIE, sealed, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/",
+    maxAge: IDENTITY_MAX_AGE,
+  });
+}
+
+/** Cuenta de Google de este navegador, aunque no haya sesión en una porra. */
+export async function readIdentity(): Promise<GoogleIdentity | null> {
+  const raw = (await cookies()).get(IDENTITY_COOKIE)?.value;
+  return openIdentity(raw);
+}
+
+export async function forgetIdentity() {
+  (await cookies()).delete(IDENTITY_COOKIE);
 }
