@@ -87,6 +87,10 @@ function parseScore(value) {
   return null;
 }
 
+function isEmptyScore(value) {
+  return value === null || value === undefined || String(value).trim() === "";
+}
+
 /** Fichas cuyo nombre contiene todas las palabras escritas («Inés» → la Inés). */
 function matchingMembers(members, wanted) {
   const needle = normalize(wanted).split(" ").filter(Boolean);
@@ -363,6 +367,11 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
       }
 
       const fixture = found.fixture;
+      const scores = Object.entries(entry.scores).filter(
+        ([, value]) => !isEmptyScore(value),
+      );
+      if (scores.length === 0) continue;
+
       if (fixture.status !== "finished" && !allowUnfinished) {
         errors.push(
           `${fixture.home} - ${fixture.away}: todavía no ha terminado (${fixture.status}). ` +
@@ -375,7 +384,7 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
         `J${fixture.matchday} · ${fixture.home} - ${fixture.away} · ${formatDate(fixture.kickoff)}`,
       );
 
-      for (const [playerName, rawScore] of Object.entries(entry.scores)) {
+      for (const [playerName, rawScore] of scores) {
         const membership = findMember(members, playerName);
         if (!membership) {
           const candidates = matchingMembers(members, playerName);
@@ -523,6 +532,11 @@ async function loadJson(groupKey, matches) {
     }
 
     const fixture = found.fixture;
+    const scores = Object.entries(entry.scores).filter(
+      ([, value]) => !isEmptyScore(value),
+    );
+    if (scores.length === 0) continue;
+
     if (fixture.status !== "finished" && !allowUnfinished) {
       errors.push(
         `${fixture.home} - ${fixture.away}: todavía no ha terminado (${fixture.status}).`,
@@ -534,7 +548,7 @@ async function loadJson(groupKey, matches) {
       `J${fixture.matchday} · ${fixture.home} - ${fixture.away} · ${formatDate(fixture.kickoff)}`,
     );
 
-    for (const [playerName, rawScore] of Object.entries(entry.scores)) {
+    for (const [playerName, rawScore] of scores) {
       const membership = findMember(memberships, playerName);
       if (!membership) {
         const candidates = matchingMembers(memberships, playerName);

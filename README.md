@@ -143,6 +143,8 @@ marcador real de ESPN.
 - `group` es el slug del enlace; también vale `--group E62ED`.
 - `player` (o `--player Sergio`) asigna todos los partidos a esa ficha. El
   nombre puede ser corto («Inés») si no hay otra ficha que coincida.
+- Los partidos con `score` vacío se ignoran, así puedes rellenar la plantilla
+  poco a poco y volver a ejecutarla.
 - `fixture` va como «Local - Visitante», con el nombre completo o la abreviatura.
   Si hay varios partidos entre los mismos equipos, añade `"matchday": 2`.
 - Por defecto no pisa un pronóstico que ya exista; usa `--overwrite` si quieres
