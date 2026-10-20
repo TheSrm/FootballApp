@@ -16,7 +16,7 @@ export function LandingForms({ defaultName = "" }: { defaultName?: string }) {
   const [state, action, pending] = useActionState(createGroupAction, null);
 
   return (
-    <section className="max-w-md">
+      <section className="mx-auto w-full max-w-md">
       <h2 className="font-display text-[22px] leading-tight">Montar el grupo</h2>
       <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
         Tú serás el primero. Al crearlo te damos el enlace para pasar a los
