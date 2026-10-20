@@ -7,7 +7,7 @@
 //
 // Con DATABASE_URL definida lee de Postgres; si no, de data/db.json.
 
-import { promises as fs } from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 
 // --- args ---
@@ -62,9 +62,8 @@ if (process.env.DATABASE_URL) {
     await pool.end();
   }
 } else {
-  const fs = await import("node:fs");
   const dbPath = process.env.PORRA_DB_PATH || path.join(process.cwd(), "data", "db.json");
-  const raw = await fs.promises.readFile(dbPath, "utf8");
+  const raw = await fs.readFile(dbPath, "utf8");
   const data = JSON.parse(raw);
   const group = data.groups?.find(g => g.slug === groupSlug);
   if (!group) { console.error(`Grupo '${groupSlug}' no encontrado`); process.exit(1); }
@@ -99,7 +98,7 @@ const template = {
   ],
 };
 
-await fs.promises.writeFile(outputFile, JSON.stringify(template, null, 2) + "\n");
+await fs.writeFile(outputFile, JSON.stringify(template, null, 2) + "\n");
 console.log(`Plantilla generada: ${outputFile}`);
 console.log(`  ${finished.length} partidos terminados de la J${matchday}:`);
 for (const f of finished) {

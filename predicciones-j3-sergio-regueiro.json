@@ -1,0 +1,47 @@
+{
+  "group": "PglNM93Nh_OU",
+  "player": "Sergio Regueiro",
+  "matchdays": [
+    {
+      "matchday": 3,
+      "matches": [
+        {
+          "fixture": "Sabah FK - Borussia Dortmund",
+          "score": ""
+        },
+        {
+          "fixture": "Fenerbahce - Slavia Prague",
+          "score": ""
+        },
+        {
+          "fixture": "Manchester City - AEK Athens",
+          "score": ""
+        },
+        {
+          "fixture": "Napoli - Bodo/Glimt",
+          "score": ""
+        },
+        {
+          "fixture": "Paris Saint-Germain - Barcelona",
+          "score": ""
+        },
+        {
+          "fixture": "VfB Stuttgart - Atlético Madrid",
+          "score": ""
+        },
+        {
+          "fixture": "Liverpool - Villarreal",
+          "score": ""
+        },
+        {
+          "fixture": "AS Roma - Slovan Bratislava",
+          "score": ""
+        },
+        {
+          "fixture": "FC Porto - PSV Eindhoven",
+          "score": ""
+        }
+      ]
+    }
+  ]
+}
