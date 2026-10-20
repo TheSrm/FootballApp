@@ -95,7 +95,6 @@ export async function leaveGroupAction() {
 /** Activa o desactiva el modo sin spoilers de este navegador. */
 export async function toggleNoSpoilersAction() {
   await toggleNoSpoilers();
-  revalidatePath("/g/[slug]", "page");
 }
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
