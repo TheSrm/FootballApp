@@ -118,6 +118,9 @@ const started = useStarted(kickoff);  // hook con useEffect + interval
 - Auto-refresh en cliente: 2 min mientras `hasLiveWindow()`.
 - Cron recomendado: `GET /api/sync` cada 10-15 min (header `Authorization: Bearer ${CRON_SECRET}`).
 - **No bloquear el render**: `ensureFresh()` en fire-and-forget (`ensureFresh(...).catch(() => {})`), no `await`. Los datos se actualizan en la próxima carga o via `LiveRefresh`.
+- **Suspense streaming**: Envolver contenido pesado en `<Suspense fallback={<Skeleton />}>` para mostrar algo inmediatamente. El esqueleto se envía al instante y el contenido stream cuando los datos estén listos.
+- **useTransition en mutaciones**: Envolver `savePrediction` / `router.refresh()` en `startTransition()` para no bloquear interacciones del usuario mientras se guarda. Mostrar "Guardando…" con `isPending`.
+- **useOptimistic para toggles**: El estado visual cambia al instante; el server action sincroniza en background.
 
 ---
 
