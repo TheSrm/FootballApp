@@ -212,7 +212,7 @@ async function GroupContent({
                 Mis porras
               </Link>
             ) : null}
-            <SpoilerToggle initial={noSpoilers} />
+            <SpoilerToggle initial={noSpoilers} hiding={hideMatchday} />
             <form action={leaveGroupAction}>
               <button
                 type="submit"
