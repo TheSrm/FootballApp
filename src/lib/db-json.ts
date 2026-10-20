@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { Db, DataSource, Fixture, Group, Player, Prediction } from "./types";
 import type { GoogleIdentity } from "./google";
 import { fallbackDb } from "./fallback";
-import { makeCode, normalizeCode } from "./codes";
+import { makeSlug } from "./slugs";
 
 /**
  * Backend por defecto: un JSON local. Suficiente para una porra entre amigos y
@@ -43,6 +43,11 @@ async function read(): Promise<Db> {
     // Compatibilidad con ficheros creados por versiones anteriores.
     db.lastSync ??= null;
     db.source ??= db.fixtures?.some((f) => f.id.startsWith("espn-")) ? "espn" : "fallback";
+    // El identificador del grupo se llamaba `code` antes de compartir por enlace.
+    db.groups = (db.groups ?? []).map((group) => {
+      const legacy = group as Group & { code?: string };
+      return { ...group, slug: group.slug ?? legacy.code ?? "" };
+    });
     return db;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
@@ -54,11 +59,9 @@ async function read(): Promise<Db> {
   }
 }
 
-export { normalizeCode };
-
-export async function getGroupByCode(code: string): Promise<Group | null> {
+export async function getGroupBySlug(slug: string): Promise<Group | null> {
   const db = await read();
-  return db.groups.find((g) => g.code === normalizeCode(code)) ?? null;
+  return db.groups.find((g) => g.slug === slug) ?? null;
 }
 
 export async function getGroupById(id: string): Promise<Group | null> {
@@ -107,12 +110,12 @@ export async function createGroup(
   return withLock(async () => {
     const db = await read();
 
-    let code = makeCode();
-    while (db.groups.some((g) => g.code === code)) code = makeCode();
+    let slug = makeSlug();
+    while (db.groups.some((g) => g.slug === slug)) slug = makeSlug();
 
     const group: Group = {
       id: randomUUID(),
-      code,
+      slug,
       name: groupName,
       createdAt: new Date().toISOString(),
     };
@@ -133,14 +136,14 @@ export async function createGroup(
 }
 
 export async function joinGroup(
-  code: string,
+  slug: string,
   playerName: string,
   identity?: GoogleIdentity | null,
 ): Promise<{ group: Group; player: Player } | { error: string }> {
   return withLock(async () => {
     const db = await read();
-    const group = db.groups.find((g) => g.code === normalizeCode(code));
-    if (!group) return { error: "No existe ningún grupo con ese código." };
+    const group = db.groups.find((g) => g.slug === slug);
+    if (!group) return { error: "No existe ningún grupo con ese enlace." };
 
     // Si ya jugaba aquí con esta cuenta de Google, recupera su ficha.
     if (identity) {

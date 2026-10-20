@@ -11,8 +11,8 @@ export type Stage =
 
 export type Group = {
   id: string;
-  /** Código corto que se comparte con los colegas, ej. "4F7K2". */
-  code: string;
+  /** Identificador público que va en el enlace, ej. "V1StGXR8_Z5j". */
+  slug: string;
   name: string;
   createdAt: string;
 };

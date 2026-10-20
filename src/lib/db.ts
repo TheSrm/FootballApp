@@ -8,7 +8,7 @@ import * as postgres from "./db-postgres";
  */
 const backend = process.env.DATABASE_URL ? postgres : json;
 
-export const getGroupByCode = backend.getGroupByCode;
+export const getGroupBySlug = backend.getGroupBySlug;
 export const getGroupById = backend.getGroupById;
 export const getFixtures = backend.getFixtures;
 export const getSyncMeta = backend.getSyncMeta;
@@ -21,5 +21,3 @@ export const findPlayersByGoogleSub = backend.findPlayersByGoogleSub;
 export const linkGoogle = backend.linkGoogle;
 export const applyFixtures = backend.applyFixtures;
 export const upsertPrediction = backend.upsertPrediction;
-
-export { normalizeCode } from "./codes";

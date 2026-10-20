@@ -11,7 +11,7 @@ import type {
 } from "./types";
 import type { GoogleIdentity } from "./google";
 import { fallbackDb } from "./fallback";
-import { makeCode, normalizeCode } from "./codes";
+import { makeSlug } from "./slugs";
 
 /**
  * Backend de producción: Postgres. Se activa en cuanto existe DATABASE_URL
@@ -35,9 +35,22 @@ function getPool(): Pool {
 }
 
 const SCHEMA = `
+  do $$
+  begin
+    if exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'groups' and column_name = 'code'
+    ) and not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'groups' and column_name = 'slug'
+    ) then
+      alter table groups rename column code to slug;
+    end if;
+  end $$;
+
   create table if not exists groups (
     id uuid primary key,
-    code text not null unique,
+    slug text not null unique,
     name text not null,
     created_at timestamptz not null default now()
   );
@@ -133,7 +146,7 @@ async function query<T extends QueryResultRow>(
 
 type GroupRow = {
   id: string;
-  code: string;
+  slug: string;
   name: string;
   created_at: Date;
 };
@@ -178,7 +191,7 @@ type PredictionRow = {
 function toGroup(row: GroupRow): Group {
   return {
     id: row.id,
-    code: row.code,
+    slug: row.slug,
     name: row.name,
     createdAt: row.created_at.toISOString(),
   };
@@ -237,19 +250,17 @@ function isUniqueViolation(error: unknown): boolean {
 
 /* --- Consultas ----------------------------------------------------------- */
 
-export { normalizeCode };
-
-export async function getGroupByCode(code: string): Promise<Group | null> {
+export async function getGroupBySlug(slug: string): Promise<Group | null> {
   const rows = await query<GroupRow>(
-    "select id, code, name, created_at from groups where code = $1",
-    [normalizeCode(code)],
+    "select id, slug, name, created_at from groups where slug = $1",
+    [slug],
   );
   return rows[0] ? toGroup(rows[0]) : null;
 }
 
 export async function getGroupById(id: string): Promise<Group | null> {
   const rows = await query<GroupRow>(
-    "select id, code, name, created_at from groups where id = $1",
+    "select id, slug, name, created_at from groups where id = $1",
     [id],
   );
   return rows[0] ? toGroup(rows[0]) : null;
@@ -310,17 +321,17 @@ export async function createGroup(
   identity?: GoogleIdentity | null,
 ): Promise<{ group: Group; player: Player }> {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const code = makeCode();
-    const taken = await query("select 1 from groups where code = $1", [code]);
+    const slug = makeSlug();
+    const taken = await query("select 1 from groups where slug = $1", [slug]);
     if (taken.length > 0) continue;
 
     const client = await getPool().connect();
     try {
       await client.query("begin");
       const groupRows = await client.query<GroupRow>(
-        `insert into groups (id, code, name) values ($1, $2, $3)
-         returning id, code, name, created_at`,
-        [randomUUID(), code, groupName],
+        `insert into groups (id, slug, name) values ($1, $2, $3)
+         returning id, slug, name, created_at`,
+        [randomUUID(), slug, groupName],
       );
       const group = toGroup(groupRows.rows[0]);
       const playerRows = await client.query<PlayerRow>(
@@ -351,12 +362,12 @@ export async function createGroup(
 }
 
 export async function joinGroup(
-  code: string,
+  slug: string,
   playerName: string,
   identity?: GoogleIdentity | null,
 ): Promise<{ group: Group; player: Player } | { error: string }> {
-  const group = await getGroupByCode(code);
-  if (!group) return { error: "No existe ningún grupo con ese código." };
+  const group = await getGroupBySlug(slug);
+  if (!group) return { error: "No existe ningún grupo con ese enlace." };
 
   // Si ya jugaba aquí con esta cuenta de Google, recupera su ficha.
   if (identity) {

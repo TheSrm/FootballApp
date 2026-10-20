@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
       await clearPendingIdentity();
       const group = await getGroupById(player.groupId);
       return NextResponse.redirect(
-        new URL(group ? `/g/${group.code}?google=vinculado` : "/", origin),
+        new URL(group ? `/g/${group.slug}?google=vinculado` : "/", origin),
       );
     }
   }
@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
     await setSession(memberships[0]);
     await clearPendingIdentity();
     const group = await getGroupById(memberships[0].groupId);
-    if (group) return NextResponse.redirect(new URL(`/g/${group.code}`, origin));
+    if (group) return NextResponse.redirect(new URL(`/g/${group.slug}`, origin));
   }
 
   // Cuenta nueva: volvemos a donde estaba con el nombre ya rellenado.

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentPlayer, readPendingIdentity } from "@/lib/auth";
-import { getFixtures, getGroupByCode, getPlayers, getPredictions, getSyncMeta } from "@/lib/db";
+import { getFixtures, getGroupBySlug, getPlayers, getPredictions, getSyncMeta } from "@/lib/db";
 import { formatKickoff, formatRelative } from "@/lib/format";
 import { buildStandings, pointsFor } from "@/lib/scoring";
 import { ensureFresh, hasLiveWindow } from "@/lib/sync";
@@ -16,7 +16,7 @@ import { ShareButton } from "@/components/share-button";
 import { leaveGroupAction } from "@/lib/actions";
 
 type PageProps = {
-  params: Promise<{ code: string }>;
+  params: Promise<{ slug: string }>;
   searchParams: Promise<{ j?: string }>;
 };
 
@@ -29,14 +29,14 @@ const STAGE_NAMES: Record<string, string> = {
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { code } = await params;
-  const group = await getGroupByCode(code);
+  const { slug } = await params;
+  const group = await getGroupBySlug(slug);
   return { title: group ? `${group.name} · La Porra` : "La Porra" };
 }
 
 export default async function GroupPage({ params, searchParams }: PageProps) {
-  const { code } = await params;
-  const group = await getGroupByCode(code);
+  const { slug } = await params;
+  const group = await getGroupBySlug(slug);
   if (!group) notFound();
 
   const player = await getCurrentPlayer();
@@ -121,7 +121,7 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
             La Porra · Champions
           </Link>
           <ShareButton
-            path={`/g/${group.code}`}
+            path={`/g/${group.slug}`}
             title={`Únete a ${group.name} en La Porra`}
           />
         </div>
@@ -132,11 +132,6 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
 
         <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-ink-soft">
           <span>
-            Código{" "}
-            <b className="font-mono text-[11px] tracking-[0.22em] text-ink">
-              {group.code}
-            </b>
-            <span className="mx-1.5 text-ink-faint">·</span>
             {players.length} {players.length === 1 ? "jugador" : "jugadores"}
           </span>
           <span className="flex items-baseline gap-2">
@@ -187,7 +182,7 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
             return (
               <Link
                 key={md}
-                href={`/g/${group.code}?j=${md}`}
+                href={`/g/${group.slug}?j=${md}`}
                 scroll={false}
                 className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
                   active

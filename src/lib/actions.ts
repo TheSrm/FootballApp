@@ -41,25 +41,25 @@ export async function createGroupAction(
   const { group, player } = await createGroup(groupName, playerName, identity);
   await setSession(player);
   await clearPendingIdentity();
-  redirect(`/g/${group.code}`);
+  redirect(`/g/${group.slug}`);
 }
 
 export async function joinGroupAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const code = String(formData.get("code") ?? "");
+  const slug = String(formData.get("slug") ?? "");
   const playerName = cleanName(formData.get("playerName"), 20);
 
   if (playerName.length < 2) return { error: "¿Cómo te llamas? (2 letras mínimo)." };
 
   const identity = await readPendingIdentity();
-  const result = await joinGroup(code, playerName, identity);
+  const result = await joinGroup(slug, playerName, identity);
   if ("error" in result) return { error: result.error };
 
   await setSession(result.player);
   await clearPendingIdentity();
-  redirect(`/g/${result.group.code}`);
+  redirect(`/g/${result.group.slug}`);
 }
 
 /** "No soy yo": descarta la cuenta de Google pendiente. */
@@ -108,7 +108,7 @@ export async function savePrediction(
     away: a,
   });
 
-  revalidatePath(`/g/${group.code}`);
+  revalidatePath(`/g/${group.slug}`);
   return { ok: true };
 }
 
@@ -125,7 +125,7 @@ export async function refreshFixturesAction(): Promise<RefreshResult> {
   if (!result.ok) return { ok: false, error: result.error };
 
   const group = await getGroupById(player.groupId);
-  if (group) revalidatePath(`/g/${group.code}`);
+  if (group) revalidatePath(`/g/${group.slug}`);
 
   return { ok: true, updatedAt: result.updatedAt };
 }
