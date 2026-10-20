@@ -17,9 +17,10 @@ import { EvolutionChart } from "@/components/evolution-chart";
 import { JoinCard } from "@/components/join-card";
 import { LiveRefresh } from "@/components/live-refresh";
 import { PredictionCard, type FixtureView } from "@/components/prediction-card";
+import { SpoilerToggle } from "@/components/spoiler-toggle";
 import { RefreshButton } from "@/components/refresh-button";
 import { ShareButton } from "@/components/share-button";
-import { leaveGroupAction, toggleNoSpoilersAction } from "@/lib/actions";
+import { leaveGroupAction } from "@/lib/actions";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -195,19 +196,7 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
                 Mis porras
               </Link>
             ) : null}
-            <form action={toggleNoSpoilersAction}>
-              <button
-                type="submit"
-                title={
-                  noSpoilers
-                    ? "Volver a mostrar los resultados"
-                    : "Ocultar los resultados hasta el final de la jornada"
-                }
-                className="link-btn"
-              >
-                {noSpoilers ? "Ver resultados" : "Sin spoilers"}
-              </button>
-            </form>
+            <SpoilerToggle initial={noSpoilers} />
             <form action={leaveGroupAction}>
               <button
                 type="submit"
