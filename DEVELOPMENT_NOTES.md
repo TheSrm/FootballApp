@@ -162,9 +162,11 @@ const started = useStarted(kickoff);  // hook con useEffect + interval
 ## No Spoilers Mode
 
 - Cookie `porra_nospoilers` (httpOnly, 1 año).
-- `hideMatchday`: jornada seleccionada tiene partidos empezados pero no todos terminados.
-- `hideStandings`: **cualquier** jornada abierta → oculta clasificación + evolución global.
-- Sanitizar `fixture` antes de pasarlo a Client Component (`homeScore: null, awayScore: null, points: null`).
+- `inProgress`: un partido está "en juego" si `status === "live"` o `status === "scheduled"` con kickoff ya pasado.
+- `hideResult` (por partido): `noSpoilers && inProgress(partido)`. Los partidos terminados muestran su resultado.
+- `hideMatchday` (nota): `noSpoilers && any inProgress` en la jornada seleccionada.
+- `hideStandings`: `noSpoilers && any inProgress` en cualquier jornada → oculta clasificación + evolución.
+- Sanitizar `fixture` antes de pasarlo a Client Component (`homeScore: null, awayScore: null, points: null`) solo para partidos en juego.
 
 ---
 

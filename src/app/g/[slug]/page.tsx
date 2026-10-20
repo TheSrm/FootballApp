@@ -133,24 +133,24 @@ async function GroupContent({
     matchdays.find((md) =>
       views.some((v) => v.matchday === md && Date.parse(v.kickoff) > Date.now()),
     ) ?? matchdays[matchdays.length - 1];
+  const now = Date.now();
   const selected = matchdays.includes(requested) ? requested : auto;
   const current = views.filter((v) => v.matchday === selected);
 
-  // Sin spoilers: la jornada se destapa cuando termina su último partido.
-  const selectedStarted = current.some((view) => view.status !== "scheduled");
-  const hideMatchday =
-    noSpoilers &&
-    selectedStarted &&
-    !current.every((view) => view.status === "finished");
+  // "En juego" = partido con status live, o scheduled cuyo kickoff ya pasó.
+  const inProgress = (view: FixtureView) =>
+    view.status === "live" ||
+    (view.status === "scheduled" && Date.parse(view.kickoff) <= now);
 
-  const anyOpenMatchday = matchdays.some((matchday) => {
+  // Sin spoilers: se oculta solo mientras haya partidos en juego.
+  const anyInProgressSelected = current.some(inProgress);
+  const hideMatchday = noSpoilers && anyInProgressSelected;
+
+  const anyInProgressAny = matchdays.some((matchday) => {
     const games = views.filter((view) => view.matchday === matchday);
-    return (
-      games.some((view) => view.status !== "scheduled") &&
-      !games.every((view) => view.status === "finished")
-    );
+    return games.some(inProgress);
   });
-  const hideStandings = noSpoilers && anyOpenMatchday;
+  const hideStandings = noSpoilers && anyInProgressAny;
 
   const predicted = current.filter((v) => v.prediction).length;
   const standings = buildStandings(players, predictions, fixtures);
@@ -212,7 +212,7 @@ async function GroupContent({
                 Mis porras
               </Link>
             ) : null}
-            <SpoilerToggle initial={noSpoilers} hiding={hideMatchday} />
+            <SpoilerToggle initial={noSpoilers} hiding={anyInProgressSelected} />
             <form action={leaveGroupAction}>
               <button
                 type="submit"
@@ -255,23 +255,27 @@ async function GroupContent({
 
         {hideMatchday ? (
           <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
-            Sin spoilers: los resultados de esta jornada se verán cuando termine
-            el último partido.
+            Sin spoilers: los resultados de los partidos en juego se verán al
+            terminar.
           </p>
         ) : null}
 
         <div className="divide-y divide-rule">
-          {current.map((fixture) => (
-            <PredictionCard
-              key={fixture.id}
-              fixture={
-                hideMatchday
-                  ? { ...fixture, homeScore: null, awayScore: null, points: null }
-                  : fixture
-              }
-              hideResult={hideMatchday}
-            />
-          ))}
+          {current.map((fixture) => {
+            const fixtureInProgress = inProgress(fixture);
+            const hideResult = noSpoilers && fixtureInProgress;
+            return (
+              <PredictionCard
+                key={fixture.id}
+                fixture={
+                  hideResult
+                    ? { ...fixture, homeScore: null, awayScore: null, points: null }
+                    : fixture
+                }
+                hideResult={hideResult}
+              />
+            );
+          })}
         </div>
 
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2 border-t border-rule pt-2.5">
