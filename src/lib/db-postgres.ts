@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import type {
   DataSource,
@@ -12,10 +12,11 @@ import type {
 import type { GoogleIdentity } from "./google";
 import { fallbackDb } from "./fallback";
 import { makeSlug } from "./slugs";
+import { MIGRATIONS } from "./migrations";
 
 /**
  * Backend de producción: Postgres. Se activa en cuanto existe DATABASE_URL
- * (Neon, Supabase, RDS...). El esquema se crea solo la primera vez.
+ * (Neon, Supabase, RDS...). Las migraciones se aplican solas al arrancar.
  */
 let pool: Pool | null = null;
 
@@ -34,76 +35,6 @@ function getPool(): Pool {
   return pool;
 }
 
-const SCHEMA = `
-  do $$
-  begin
-    if exists (
-      select 1 from information_schema.columns
-      where table_schema = 'public' and table_name = 'groups' and column_name = 'code'
-    ) and not exists (
-      select 1 from information_schema.columns
-      where table_schema = 'public' and table_name = 'groups' and column_name = 'slug'
-    ) then
-      alter table groups rename column code to slug;
-    end if;
-  end $$;
-
-  create table if not exists groups (
-    id uuid primary key,
-    slug text not null unique,
-    name text not null,
-    created_at timestamptz not null default now()
-  );
-
-  create table if not exists players (
-    id uuid primary key,
-    group_id uuid not null references groups(id) on delete cascade,
-    name text not null,
-    token uuid not null,
-    joined_at timestamptz not null default now(),
-    google_sub text,
-    email text,
-    avatar text
-  );
-  create index if not exists players_group_idx on players(group_id);
-  create index if not exists players_google_idx on players(google_sub);
-  create unique index if not exists players_group_name_idx
-    on players(group_id, lower(name));
-
-  create table if not exists fixtures (
-    id text primary key,
-    matchday integer not null,
-    stage text not null,
-    home text not null,
-    away text not null,
-    home_abbr text,
-    away_abbr text,
-    home_logo text,
-    away_logo text,
-    kickoff timestamptz not null,
-    status text not null,
-    home_score integer,
-    away_score integer
-  );
-  create index if not exists fixtures_kickoff_idx on fixtures(kickoff);
-
-  create table if not exists predictions (
-    id uuid primary key default gen_random_uuid(),
-    player_id uuid not null references players(id) on delete cascade,
-    fixture_id text not null references fixtures(id) on delete cascade,
-    home integer not null check (home >= 0),
-    away integer not null check (away >= 0),
-    updated_at timestamptz not null default now(),
-    unique (player_id, fixture_id)
-  );
-
-  create table if not exists meta (
-    id text primary key,
-    last_sync timestamptz,
-    source text not null default 'fallback'
-  );
-`;
-
 let schema: Promise<void> | null = null;
 
 function ensureSchema(): Promise<void> {
@@ -119,14 +50,47 @@ function ensureSchema(): Promise<void> {
 async function initSchema() {
   const client = await getPool().connect();
   try {
-    await client.query(SCHEMA);
-    // En el primer arranque (o si ESPN no responde) hay un calendario mínimo
-    // para que la app nunca se quede en blanco.
-    const { rows } = await client.query<{ n: number }>(
-      "select count(*)::int as n from fixtures",
-    );
-    if (rows[0].n === 0) {
-      await insertFixtures(client, fallbackDb().fixtures);
+    // Un solo proceso migra a la vez, aunque varias instancias arranquen juntas.
+    await client.query("select pg_advisory_lock($1)", [730201]);
+    try {
+      await client.query(`
+        create table if not exists schema_migrations (
+          version text primary key,
+          applied_at timestamptz not null default now()
+        )
+      `);
+
+      const { rows } = await client.query<{ version: string }>(
+        "select version from schema_migrations",
+      );
+      const applied = new Set(rows.map((row) => row.version));
+
+      for (const migration of MIGRATIONS) {
+        if (applied.has(migration.version)) continue;
+        await client.query("begin");
+        try {
+          await client.query(migration.sql);
+          await client.query(
+            "insert into schema_migrations (version) values ($1)",
+            [migration.version],
+          );
+          await client.query("commit");
+        } catch (error) {
+          await client.query("rollback");
+          throw error;
+        }
+      }
+
+      // En el primer arranque (o si ESPN no responde) hay un calendario mínimo
+      // para que la app nunca se quede en blanco.
+      const count = await client.query<{ n: number }>(
+        "select count(*)::int as n from fixtures",
+      );
+      if (count.rows[0].n === 0) {
+        await insertFixtures(client, fallbackDb().fixtures);
+      }
+    } finally {
+      await client.query("select pg_advisory_unlock($1)", [730201]);
     }
   } finally {
     client.release();
@@ -142,6 +106,26 @@ async function query<T extends QueryResultRow>(
   return result.rows;
 }
 
+/* --- Utilidades ---------------------------------------------------------- */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(value: string): boolean {
+  return UUID.test(value);
+}
+
+function hashToken(token: string): string {
+  return createHash("sha256").update(token, "utf8").digest("hex");
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: string }).code === "23505"
+  );
+}
+
 /* --- Mapeo de filas ------------------------------------------------------ */
 
 type GroupRow = {
@@ -153,9 +137,9 @@ type GroupRow = {
 
 type PlayerRow = {
   id: string;
+  account_id: string;
   group_id: string;
   name: string;
-  token: string;
   joined_at: Date;
   google_sub: string | null;
   email: string | null;
@@ -179,14 +163,23 @@ type FixtureRow = {
 };
 
 type PredictionRow = {
-  id: string;
   group_id: string;
-  player_id: string;
+  membership_id: string;
   fixture_id: string;
-  home: number;
-  away: number;
+  home_goals: number;
+  away_goals: number;
   updated_at: Date;
 };
+
+const PLAYER_COLUMNS = `
+  m.id, m.account_id, m.group_id, m.name, m.joined_at,
+  a.google_sub, a.email, a.avatar
+`;
+
+const PLAYER_FROM = `
+  from memberships m
+  join accounts a on a.id = m.account_id
+`;
 
 function toGroup(row: GroupRow): Group {
   return {
@@ -200,9 +193,9 @@ function toGroup(row: GroupRow): Group {
 function toPlayer(row: PlayerRow): Player {
   return {
     id: row.id,
+    accountId: row.account_id,
     groupId: row.group_id,
     name: row.name,
-    token: row.token,
     joinedAt: row.joined_at.toISOString(),
     googleSub: row.google_sub,
     email: row.email,
@@ -230,25 +223,16 @@ function toFixture(row: FixtureRow): Fixture {
 
 function toPrediction(row: PredictionRow): Prediction {
   return {
-    id: row.id,
     groupId: row.group_id,
-    playerId: row.player_id,
+    playerId: row.membership_id,
     fixtureId: row.fixture_id,
-    home: row.home,
-    away: row.away,
+    home: row.home_goals,
+    away: row.away_goals,
     updatedAt: row.updated_at.toISOString(),
   };
 }
 
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: string }).code === "23505"
-  );
-}
-
-/* --- Consultas ----------------------------------------------------------- */
+/* --- Grupos y personas --------------------------------------------------- */
 
 export async function getGroupBySlug(slug: string): Promise<Group | null> {
   const rows = await query<GroupRow>(
@@ -259,6 +243,7 @@ export async function getGroupBySlug(slug: string): Promise<Group | null> {
 }
 
 export async function getGroupById(id: string): Promise<Group | null> {
+  if (!isUuid(id)) return null;
   const rows = await query<GroupRow>(
     "select id, slug, name, created_at from groups where id = $1",
     [id],
@@ -266,53 +251,135 @@ export async function getGroupById(id: string): Promise<Group | null> {
   return rows[0] ? toGroup(rows[0]) : null;
 }
 
-export async function getFixtures(): Promise<Fixture[]> {
-  const rows = await query<FixtureRow>(
-    "select * from fixtures order by kickoff asc",
-  );
-  return rows.map(toFixture);
-}
-
-export async function getSyncMeta(): Promise<{
-  lastSync: string | null;
-  source: DataSource;
-  fixtures: number;
-}> {
-  const [meta] = await query<{ last_sync: Date | null; source: DataSource }>(
-    "select last_sync, source from meta where id = 'main'",
-  );
-  const [count] = await query<{ n: number }>(
-    "select count(*)::int as n from fixtures",
-  );
-  return {
-    lastSync: meta?.last_sync ? meta.last_sync.toISOString() : null,
-    source: meta?.source ?? "fallback",
-    fixtures: count?.n ?? 0,
-  };
-}
-
 export async function getPlayers(groupId: string): Promise<Player[]> {
+  if (!isUuid(groupId)) return [];
   const rows = await query<PlayerRow>(
-    "select * from players where group_id = $1 order by joined_at asc",
+    `select ${PLAYER_COLUMNS} ${PLAYER_FROM}
+      where m.group_id = $1
+      order by m.joined_at asc`,
     [groupId],
   );
   return rows.map(toPlayer);
 }
 
-export async function getPredictions(groupId: string): Promise<Prediction[]> {
-  const rows = await query<PredictionRow>(
-    `select p.id, pl.group_id, p.player_id, p.fixture_id, p.home, p.away, p.updated_at
-       from predictions p
-       join players pl on pl.id = p.player_id
-      where pl.group_id = $1`,
-    [groupId],
+export async function getPlayer(id: string): Promise<Player | null> {
+  if (!isUuid(id)) return null;
+  const rows = await query<PlayerRow>(
+    `select ${PLAYER_COLUMNS} ${PLAYER_FROM} where m.id = $1`,
+    [id],
   );
-  return rows.map(toPrediction);
+  return rows[0] ? toPlayer(rows[0]) : null;
 }
 
-export async function getPlayer(id: string): Promise<Player | null> {
-  const rows = await query<PlayerRow>("select * from players where id = $1", [id]);
+export async function findPlayersByGoogleSub(sub: string): Promise<Player[]> {
+  const rows = await query<PlayerRow>(
+    `select ${PLAYER_COLUMNS} ${PLAYER_FROM}
+      where a.google_sub = $1
+      order by m.joined_at desc`,
+    [sub],
+  );
+  return rows.map(toPlayer);
+}
+
+/** Busca la cuenta de Google, o la crea si es la primera vez. */
+async function accountForIdentity(
+  client: PoolClient,
+  identity: GoogleIdentity,
+): Promise<string> {
+  const { rows } = await client.query<{ id: string }>(
+    `insert into accounts (google_sub, email, avatar)
+     values ($1, $2, $3)
+     on conflict (google_sub) where google_sub is not null
+     do update set email = excluded.email, avatar = excluded.avatar
+     returning id`,
+    [identity.sub, identity.email, identity.picture],
+  );
+  return rows[0].id;
+}
+
+async function anonymousAccount(client: PoolClient): Promise<string> {
+  const { rows } = await client.query<{ id: string }>(
+    "insert into accounts default values returning id",
+  );
+  return rows[0].id;
+}
+
+async function selectPlayer(client: PoolClient, id: string): Promise<Player | null> {
+  const { rows } = await client.query<PlayerRow>(
+    `select ${PLAYER_COLUMNS} ${PLAYER_FROM} where m.id = $1`,
+    [id],
+  );
   return rows[0] ? toPlayer(rows[0]) : null;
+}
+
+/**
+ * Une la cuenta `from` en la cuenta `to` (por ejemplo, al vincular Google a una
+ * ficha que se creó solo con el nombre). No se pierde nada: las fichas se
+ * mueven y, si dos fichas chocan en la misma porra, sus pronósticos pasan a la
+ * que se queda antes de descartar la duplicada.
+ */
+async function mergeAccounts(client: PoolClient, from: string, to: string) {
+  await client.query(
+    `update memberships m
+        set account_id = $2
+      where m.account_id = $1
+        and not exists (
+          select 1 from memberships b
+           where b.account_id = $2 and b.group_id = m.group_id
+        )`,
+    [from, to],
+  );
+
+  await client.query(
+    `insert into predictions (
+       membership_id, fixture_id, home_goals, away_goals, created_at, updated_at
+     )
+     select b.id, p.fixture_id, p.home_goals, p.away_goals, p.created_at, p.updated_at
+       from predictions p
+       join memberships m on m.id = p.membership_id and m.account_id = $1
+       join memberships b on b.account_id = $2 and b.group_id = m.group_id
+     on conflict (membership_id, fixture_id) do nothing`,
+    [from, to],
+  );
+
+  await client.query(
+    `delete from memberships m
+      where m.account_id = $1
+        and exists (
+          select 1 from memberships b
+           where b.account_id = $2 and b.group_id = m.group_id
+        )`,
+    [from, to],
+  );
+
+  await client.query("delete from accounts where id = $1", [from]);
+}
+
+/** Asigna una identidad de Google a una cuenta que aún era anónima. */
+async function attachIdentity(
+  client: PoolClient,
+  accountId: string,
+  identity: GoogleIdentity,
+) {
+  const { rows } = await client.query<{ id: string }>(
+    "select id from accounts where google_sub = $1",
+    [identity.sub],
+  );
+
+  if (!rows[0]) {
+    await client.query(
+      "update accounts set google_sub = $2, email = $3, avatar = $4 where id = $1",
+      [accountId, identity.sub, identity.email, identity.picture],
+    );
+    return;
+  }
+
+  const target = rows[0].id;
+  if (target !== accountId) await mergeAccounts(client, accountId, target);
+  await client.query(
+    "update accounts set email = $2, avatar = $3 where id = $1",
+    [target, identity.email, identity.picture],
+  );
 }
 
 export async function createGroup(
@@ -334,22 +401,21 @@ export async function createGroup(
         [randomUUID(), slug, groupName],
       );
       const group = toGroup(groupRows.rows[0]);
-      const playerRows = await client.query<PlayerRow>(
-        `insert into players (id, group_id, name, token, google_sub, email, avatar)
-         values ($1, $2, $3, $4, $5, $6, $7)
-         returning *`,
-        [
-          randomUUID(),
-          group.id,
-          playerName,
-          randomUUID(),
-          identity?.sub ?? null,
-          identity?.email ?? null,
-          identity?.picture ?? null,
-        ],
+
+      const accountId = identity
+        ? await accountForIdentity(client, identity)
+        : await anonymousAccount(client);
+
+      const membership = await client.query<{ id: string }>(
+        `insert into memberships (account_id, group_id, name)
+         values ($1, $2, $3) returning id`,
+        [accountId, group.id, playerName],
       );
+
+      const player = await selectPlayer(client, membership.rows[0].id);
       await client.query("commit");
-      return { group, player: toPlayer(playerRows.rows[0]) };
+      if (!player) throw new Error("No se pudo crear la ficha.");
+      return { group, player };
     } catch (error) {
       await client.query("rollback");
       if (isUniqueViolation(error)) continue;
@@ -369,86 +435,215 @@ export async function joinGroup(
   const group = await getGroupBySlug(slug);
   if (!group) return { error: "No existe ningún grupo con ese enlace." };
 
-  // Si ya jugaba aquí con esta cuenta de Google, recupera su ficha.
-  if (identity) {
-    const rows = await query<PlayerRow>(
-      "select * from players where group_id = $1 and google_sub = $2 limit 1",
-      [group.id, identity.sub],
-    );
-    if (rows[0]) return { group, player: toPlayer(rows[0]) };
-  }
-
-  // Si el nombre ya existe, devolvemos esa cuenta: así se recupera el historial
-  // cuando se pierde la cookie (otro móvil, navegador limpio, etc.).
-  const existing = await query<PlayerRow>(
-    "select * from players where group_id = $1 and lower(name) = lower($2) limit 1",
-    [group.id, playerName],
-  );
-  if (existing[0]) {
-    if (identity && existing[0].google_sub && existing[0].google_sub !== identity.sub) {
-      return { error: "Ese nombre está vinculado a otra cuenta de Google." };
-    }
-    if (identity && !existing[0].google_sub) {
-      const updated = await query<PlayerRow>(
-        `update players set google_sub = $2, email = $3, avatar = $4
-          where id = $1 returning *`,
-        [existing[0].id, identity.sub, identity.email, identity.picture],
-      );
-      return { group, player: toPlayer(updated[0]) };
-    }
-    return { group, player: toPlayer(existing[0]) };
-  }
-
+  const client = await getPool().connect();
   try {
-    const rows = await query<PlayerRow>(
-      `insert into players (id, group_id, name, token, google_sub, email, avatar)
-       values ($1, $2, $3, $4, $5, $6, $7)
-       returning *`,
-      [
-        randomUUID(),
-        group.id,
-        playerName,
-        randomUUID(),
-        identity?.sub ?? null,
-        identity?.email ?? null,
-        identity?.picture ?? null,
-      ],
+    await client.query("begin");
+
+    const accountId = identity
+      ? await accountForIdentity(client, identity)
+      : null;
+
+    // Si ya jugaba aquí con esta cuenta, recupera su ficha.
+    if (accountId) {
+      const mine = await client.query<PlayerRow>(
+        `select ${PLAYER_COLUMNS} ${PLAYER_FROM}
+          where m.group_id = $1 and m.account_id = $2
+          limit 1`,
+        [group.id, accountId],
+      );
+      if (mine.rows[0]) {
+        await client.query("commit");
+        return { group, player: toPlayer(mine.rows[0]) };
+      }
+    }
+
+    // Si el nombre ya existe, devolvemos esa ficha: así se recupera el
+    // historial cuando se pierde la cookie (otro móvil, navegador limpio...).
+    const byName = await client.query<PlayerRow>(
+      `select ${PLAYER_COLUMNS} ${PLAYER_FROM}
+        where m.group_id = $1 and lower(m.name) = lower($2)
+        limit 1`,
+      [group.id, playerName],
     );
-    return { group, player: toPlayer(rows[0]) };
+
+    if (byName.rows[0]) {
+      const row = byName.rows[0];
+      if (identity && row.google_sub && row.google_sub !== identity.sub) {
+        await client.query("rollback");
+        return { error: "Ese nombre está vinculado a otra cuenta de Google." };
+      }
+      if (identity && !row.google_sub) {
+        await attachIdentity(client, row.account_id, identity);
+        const player = await selectPlayer(client, row.id);
+        await client.query("commit");
+        return { group, player: player ?? toPlayer(row) };
+      }
+      await client.query("commit");
+      return { group, player: toPlayer(row) };
+    }
+
+    const owner = accountId ?? (await anonymousAccount(client));
+    const membership = await client.query<{ id: string }>(
+      `insert into memberships (account_id, group_id, name)
+       values ($1, $2, $3) returning id`,
+      [owner, group.id, playerName],
+    );
+
+    const player = await selectPlayer(client, membership.rows[0].id);
+    await client.query("commit");
+    if (!player) throw new Error("No se pudo crear la ficha.");
+    return { group, player };
   } catch (error) {
+    await client.query("rollback");
     // Dos personas entrando a la vez con el mismo nombre.
     if (isUniqueViolation(error)) {
       const rows = await query<PlayerRow>(
-        "select * from players where group_id = $1 and lower(name) = lower($2) limit 1",
+        `select ${PLAYER_COLUMNS} ${PLAYER_FROM}
+          where m.group_id = $1 and lower(m.name) = lower($2)
+          limit 1`,
         [group.id, playerName],
       );
       if (rows[0]) return { group, player: toPlayer(rows[0]) };
     }
     throw error;
+  } finally {
+    client.release();
   }
-}
-
-export async function findPlayersByGoogleSub(sub: string): Promise<Player[]> {
-  const rows = await query<PlayerRow>(
-    "select * from players where google_sub = $1 order by joined_at desc",
-    [sub],
-  );
-  return rows.map(toPlayer);
 }
 
 export async function linkGoogle(
   playerId: string,
   identity: GoogleIdentity,
 ): Promise<Player | null> {
-  const rows = await query<PlayerRow>(
-    `update players set google_sub = $2, email = $3, avatar = $4
-      where id = $1 returning *`,
-    [playerId, identity.sub, identity.email, identity.picture],
-  );
-  return rows[0] ? toPlayer(rows[0]) : null;
+  if (!isUuid(playerId)) return null;
+
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    const { rows } = await client.query<{ account_id: string }>(
+      "select account_id from memberships where id = $1",
+      [playerId],
+    );
+    if (!rows[0]) {
+      await client.query("rollback");
+      return null;
+    }
+
+    await attachIdentity(client, rows[0].account_id, identity);
+    const player = await selectPlayer(client, playerId);
+    await client.query("commit");
+    return player;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
-/** Sustituye el calendario completo (sincronización con la API). */
+/* --- Sesiones ------------------------------------------------------------ */
+
+export async function createSession(
+  membershipId: string,
+): Promise<{ id: string; token: string } | null> {
+  if (!isUuid(membershipId)) return null;
+  const token = randomBytes(32).toString("base64url");
+  const rows = await query<{ id: string }>(
+    `insert into sessions (membership_id, token_hash, expires_at)
+     values ($1, $2, now() + interval '365 days')
+     returning id`,
+    [membershipId, hashToken(token)],
+  );
+  return rows[0] ? { id: rows[0].id, token } : null;
+}
+
+/** Devuelve la ficha dueña de la sesión, solo si el token coincide. */
+export async function getSessionPlayer(
+  sessionId: string,
+  token: string,
+): Promise<Player | null> {
+  if (!isUuid(sessionId) || !token) return null;
+
+  const rows = await query<
+    PlayerRow & { token_hash: string; expires_at: Date; last_seen_at: Date }
+  >(
+    `select ${PLAYER_COLUMNS}, s.token_hash, s.expires_at, s.last_seen_at
+       from sessions s
+       join memberships m on m.id = s.membership_id
+       join accounts a on a.id = m.account_id
+      where s.id = $1`,
+    [sessionId],
+  );
+
+  const row = rows[0];
+  if (!row) return null;
+
+  const expected = Buffer.from(row.token_hash, "hex");
+  const actual = Buffer.from(hashToken(token), "hex");
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+    return null;
+  }
+
+  if (row.expires_at.getTime() <= Date.now()) {
+    await query("delete from sessions where id = $1", [sessionId]);
+    return null;
+  }
+
+  // No hace falta escribir en cada visita: basta con una marca por hora.
+  if (Date.now() - row.last_seen_at.getTime() > 60 * 60 * 1000) {
+    void query("update sessions set last_seen_at = now() where id = $1", [
+      sessionId,
+    ]).catch(() => undefined);
+  }
+
+  return toPlayer(row);
+}
+
+export async function deleteSession(sessionId: string): Promise<void> {
+  if (!isUuid(sessionId)) return;
+  await query("delete from sessions where id = $1", [sessionId]);
+}
+
+/* --- Calendario y pronósticos -------------------------------------------- */
+
+export async function getFixtures(): Promise<Fixture[]> {
+  const rows = await query<FixtureRow>(
+    "select * from fixtures order by kickoff asc",
+  );
+  return rows.map(toFixture);
+}
+
+export async function getSyncMeta(): Promise<{
+  lastSync: string | null;
+  source: DataSource;
+  fixtures: number;
+}> {
+  const [setting] = await query<{
+    value: { lastSync?: string | null; source?: DataSource };
+  }>("select value from settings where key = 'sync'");
+  const [count] = await query<{ n: number }>(
+    "select count(*)::int as n from fixtures",
+  );
+  return {
+    lastSync: setting?.value?.lastSync ?? null,
+    source: setting?.value?.source ?? "fallback",
+    fixtures: count?.n ?? 0,
+  };
+}
+
+export async function getPredictions(groupId: string): Promise<Prediction[]> {
+  if (!isUuid(groupId)) return [];
+  const rows = await query<PredictionRow>(
+    `select m.group_id, p.membership_id, p.fixture_id,
+            p.home_goals, p.away_goals, p.updated_at
+       from predictions p
+       join memberships m on m.id = p.membership_id
+      where m.group_id = $1`,
+    [groupId],
+  );
+  return rows.map(toPrediction);
+}
+
 export async function applyFixtures(
   fixtures: Fixture[],
   source: DataSource,
@@ -464,9 +659,15 @@ export async function applyFixtures(
       fixtures.map((fixture) => fixture.id),
     ]);
     await client.query(
-      `insert into meta (id, last_sync, source) values ('main', now(), $1)
-       on conflict (id) do update set last_sync = excluded.last_sync, source = excluded.source`,
+      `insert into settings (key, value, updated_at)
+       values ('sync', jsonb_build_object('lastSync', now(), 'source', $1::text), now())
+       on conflict (key) do update
+         set value = excluded.value, updated_at = excluded.updated_at`,
       [source],
+    );
+    await client.query(
+      "insert into sync_runs (source, fixtures) values ($1, $2)",
+      [source, fixtures.length],
     );
     await client.query("commit");
   } catch (error) {
@@ -520,7 +721,8 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
        kickoff = excluded.kickoff,
        status = excluded.status,
        home_score = excluded.home_score,
-       away_score = excluded.away_score`,
+       away_score = excluded.away_score,
+       updated_at = now()`,
     values,
   );
 }
@@ -533,31 +735,29 @@ export async function upsertPrediction(input: {
   away: number;
 }): Promise<Prediction> {
   const rows = await query<{
-    id: string;
-    player_id: string;
+    membership_id: string;
     fixture_id: string;
-    home: number;
-    away: number;
+    home_goals: number;
+    away_goals: number;
     updated_at: Date;
   }>(
-    `insert into predictions (player_id, fixture_id, home, away)
+    `insert into predictions (membership_id, fixture_id, home_goals, away_goals)
      values ($1, $2, $3, $4)
-     on conflict (player_id, fixture_id) do update set
-       home = excluded.home,
-       away = excluded.away,
+     on conflict (membership_id, fixture_id) do update set
+       home_goals = excluded.home_goals,
+       away_goals = excluded.away_goals,
        updated_at = now()
-     returning id, player_id, fixture_id, home, away, updated_at`,
+     returning membership_id, fixture_id, home_goals, away_goals, updated_at`,
     [input.playerId, input.fixtureId, input.home, input.away],
   );
 
   const row = rows[0];
   return {
-    id: row.id,
     groupId: input.groupId,
-    playerId: row.player_id,
+    playerId: row.membership_id,
     fixtureId: row.fixture_id,
-    home: row.home,
-    away: row.away,
+    home: row.home_goals,
+    away: row.away_goals,
     updatedAt: row.updated_at.toISOString(),
   };
 }

@@ -21,3 +21,6 @@ export const findPlayersByGoogleSub = backend.findPlayersByGoogleSub;
 export const linkGoogle = backend.linkGoogle;
 export const applyFixtures = backend.applyFixtures;
 export const upsertPrediction = backend.upsertPrediction;
+export const createSession = backend.createSession;
+export const getSessionPlayer = backend.getSessionPlayer;
+export const deleteSession = backend.deleteSession;

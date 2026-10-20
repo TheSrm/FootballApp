@@ -18,8 +18,9 @@ descarga el calendario real de la Champions en el primer arranque.
 ## Cómo funciona
 
 - **Identidad**: puedes entrar con Google (opcional) o simplemente con tu
-  nombre dentro del grupo. La sesión se guarda en una cookie `httpOnly` con un
-  token aleatorio; si vuelves con el mismo nombre, recuperas tus puntos.
+  nombre dentro del grupo. La sesión es una cookie `httpOnly` cuyo token se
+  guarda **hasheado** en la base de datos, con caducidad de un año; si vuelves
+  con el mismo nombre, recuperas tus puntos.
 - **Varias porras**: con Google puedes jugar en varias a la vez. Al abrir un
   enlace entras en esa porra; al iniciar sesión sin enlace, si juegas en más de
   una eliges en `/porras` (la portada recuerda con qué cuenta entraste).
@@ -79,6 +80,7 @@ src/
     db.ts                       elige JSON o Postgres según el entorno
     db-json.ts                  persistencia local (data/db.json)
     db-postgres.ts              persistencia en Postgres (producción)
+    migrations.ts               esquema y traspaso de datos (se aplica solo)
     sync.ts                     datos reales de ESPN
     google.ts / auth.ts         OAuth y sesión
     memberships.ts              porras de una misma cuenta de Google
@@ -108,8 +110,23 @@ efímero, así que la variable es obligatoria allí:
    GOOGLE_CLIENT_SECRET=...
    ```
 
-3. Deploy. Las tablas (`groups`, `players`, `fixtures`, `predictions`, `meta`)
-   se crean en la primera petición.
+3. Deploy. Las tablas se crean solas en la primera petición. Las migraciones
+   viven en `src/lib/migrations.ts` y se aplican en orden una única vez,
+   anotadas en `schema_migrations`; las bases creadas con el modelo antiguo se
+   convierten sin perder fichas, sesiones ni pronósticos.
+
+**Esquema.** Personas y porras están separadas para que una misma cuenta de
+Google pueda jugar en varias:
+
+- `accounts`: la persona (`google_sub`, email, avatar). Única por cuenta.
+- `groups`: la porra, con su `slug` público del enlace.
+- `memberships`: la ficha (nombre elegido) de una cuenta dentro de una porra.
+  Única por `(group_id, account_id)` y por nombre dentro del grupo.
+- `sessions`: sesiones abiertas; se guarda solo el hash del token.
+- `fixtures`: calendario de ESPN (id de ESPN como clave).
+- `predictions`: marcador de una ficha para un partido, `(membership_id,
+  fixture_id)`.
+- `settings` / `sync_runs`: última sincronización e historial del cron.
 
 Define siempre `APP_URL` con el dominio real; si no, el redirect de Google
 apunta a localhost.

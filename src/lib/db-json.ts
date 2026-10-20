@@ -1,7 +1,17 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
-import type { Db, DataSource, Fixture, Group, Player, Prediction } from "./types";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import type {
+  Account,
+  Db,
+  DataSource,
+  Fixture,
+  Group,
+  Membership,
+  Player,
+  Prediction,
+  Session,
+} from "./types";
 import type { GoogleIdentity } from "./google";
 import { fallbackDb } from "./fallback";
 import { makeSlug } from "./slugs";
@@ -9,6 +19,9 @@ import { makeSlug } from "./slugs";
 /**
  * Backend por defecto: un JSON local. Suficiente para una porra entre amigos y
  * cero configuración. Si existe DATABASE_URL, `db.ts` usa Postgres en su lugar.
+ *
+ * Guarda el mismo modelo que las tablas de Postgres: cuentas, fichas, sesiones,
+ * grupos, partidos y pronósticos.
  */
 const DB_PATH =
   process.env.PORRA_DB_PATH ?? path.join(process.cwd(), "data", "db.json");
@@ -32,6 +45,68 @@ async function write(db: Db) {
   await fs.rename(/* turbopackIgnore: true */ tmp, DB_PATH);
 }
 
+/** Ficha antigua: el token vivía dentro de la propia ficha. */
+type LegacyPlayer = {
+  id: string;
+  groupId: string;
+  name: string;
+  token: string;
+  joinedAt: string;
+  googleSub?: string | null;
+  email?: string | null;
+  avatar?: string | null;
+};
+
+function sha256(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
+
+/** Traduce un fichero del modelo anterior sin perder fichas ni sesiones. */
+function migrateLegacy(db: Db & { players?: LegacyPlayer[] }) {
+  if (!Array.isArray(db.players)) return db;
+
+  db.accounts ??= [];
+  db.memberships ??= [];
+  db.sessions ??= [];
+
+  const players = [...db.players].sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
+  for (const player of players) {
+    let account = player.googleSub
+      ? db.accounts.find((a) => a.googleSub === player.googleSub)
+      : undefined;
+    if (!account) {
+      account = {
+        id: player.id,
+        googleSub: player.googleSub ?? null,
+        email: player.email ?? null,
+        avatar: player.avatar ?? null,
+        createdAt: player.joinedAt,
+      };
+      db.accounts.push(account);
+    }
+
+    db.memberships.push({
+      id: player.id,
+      accountId: account.id,
+      groupId: player.groupId,
+      name: player.name,
+      joinedAt: player.joinedAt,
+    });
+
+    db.sessions.push({
+      id: player.id,
+      membershipId: player.id,
+      tokenHash: sha256(player.token),
+      createdAt: player.joinedAt,
+      lastSeenAt: player.joinedAt,
+      expiresAt: new Date(Date.parse(player.joinedAt) + 365 * 864e5).toISOString(),
+    });
+  }
+
+  delete db.players;
+  return db;
+}
+
 async function read(): Promise<Db> {
   try {
     // `.replace` quita el BOM si alguien edita el JSON desde Windows.
@@ -39,8 +114,12 @@ async function read(): Promise<Db> {
       /^\uFEFF/,
       "",
     );
-    const db = JSON.parse(raw) as Db;
+    // El JSON antiguo tenía otra forma; `migrateLegacy` lo adapta al vuelo.
+    const db = migrateLegacy(JSON.parse(raw) as Db & { players?: LegacyPlayer[] });
     // Compatibilidad con ficheros creados por versiones anteriores.
+    db.accounts ??= [];
+    db.memberships ??= [];
+    db.sessions ??= [];
     db.lastSync ??= null;
     db.source ??= db.fixtures?.some((f) => f.id.startsWith("espn-")) ? "espn" : "fallback";
     // El identificador del grupo se llamaba `code` antes de compartir por enlace.
@@ -58,6 +137,24 @@ async function read(): Promise<Db> {
     throw error;
   }
 }
+
+/* --- Vistas --------------------------------------------------------------- */
+
+function toPlayer(db: Db, membership: Membership): Player {
+  const account = db.accounts.find((a) => a.id === membership.accountId);
+  return {
+    ...membership,
+    googleSub: account?.googleSub ?? null,
+    email: account?.email ?? null,
+    avatar: account?.avatar ?? null,
+  };
+}
+
+function findMembership(db: Db, id: string): Membership | null {
+  return db.memberships.find((m) => m.id === id) ?? null;
+}
+
+/* --- Grupos y personas ---------------------------------------------------- */
 
 export async function getGroupBySlug(slug: string): Promise<Group | null> {
   const db = await read();
@@ -87,9 +184,10 @@ export async function getSyncMeta(): Promise<{
 
 export async function getPlayers(groupId: string): Promise<Player[]> {
   const db = await read();
-  return db.players
-    .filter((p) => p.groupId === groupId)
-    .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
+  return db.memberships
+    .filter((m) => m.groupId === groupId)
+    .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt))
+    .map((m) => toPlayer(db, m));
 }
 
 export async function getPredictions(groupId: string): Promise<Prediction[]> {
@@ -99,7 +197,83 @@ export async function getPredictions(groupId: string): Promise<Prediction[]> {
 
 export async function getPlayer(id: string): Promise<Player | null> {
   const db = await read();
-  return db.players.find((p) => p.id === id) ?? null;
+  const membership = findMembership(db, id);
+  return membership ? toPlayer(db, membership) : null;
+}
+
+export async function findPlayersByGoogleSub(sub: string): Promise<Player[]> {
+  const db = await read();
+  return db.memberships
+    .filter((m) => db.accounts.find((a) => a.id === m.accountId)?.googleSub === sub)
+    .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt))
+    .map((m) => toPlayer(db, m));
+}
+
+function identityFields(identity: GoogleIdentity) {
+  return { googleSub: identity.sub, email: identity.email, avatar: identity.picture };
+}
+
+function accountForIdentity(db: Db, identity: GoogleIdentity): Account {
+  const existing = db.accounts.find((a) => a.googleSub === identity.sub);
+  if (existing) {
+    existing.email = identity.email;
+    existing.avatar = identity.picture;
+    return existing;
+  }
+  const account: Account = {
+    id: randomUUID(),
+    ...identityFields(identity),
+    createdAt: new Date().toISOString(),
+  };
+  db.accounts.push(account);
+  return account;
+}
+
+/** Une la cuenta `from` en `to` sin perder fichas ni pronósticos. */
+function mergeAccounts(db: Db, from: string, to: string) {
+  for (const membership of db.memberships.filter((m) => m.accountId === from)) {
+    const clash = db.memberships.find(
+      (b) => b.accountId === to && b.groupId === membership.groupId,
+    );
+
+    if (!clash) {
+      membership.accountId = to;
+      continue;
+    }
+
+    for (const prediction of db.predictions.filter((p) => p.playerId === membership.id)) {
+      const taken = db.predictions.some(
+        (p) => p.playerId === clash.id && p.fixtureId === prediction.fixtureId,
+      );
+      if (!taken) {
+        prediction.playerId = clash.id;
+        prediction.groupId = clash.groupId;
+      }
+    }
+
+    db.predictions = db.predictions.filter((p) => p.playerId !== membership.id);
+    db.sessions = db.sessions.filter((s) => s.membershipId !== membership.id);
+    db.memberships = db.memberships.filter((m) => m.id !== membership.id);
+  }
+
+  db.accounts = db.accounts.filter((a) => a.id !== from);
+}
+
+function attachIdentity(db: Db, accountId: string, identity: GoogleIdentity) {
+  const existing = db.accounts.find((a) => a.googleSub === identity.sub);
+
+  if (!existing) {
+    const account = db.accounts.find((a) => a.id === accountId);
+    if (account) Object.assign(account, identityFields(identity));
+    return;
+  }
+
+  if (existing.id !== accountId) mergeAccounts(db, accountId, existing.id);
+  const target = db.accounts.find((a) => a.id === existing.id);
+  if (target) {
+    target.email = identity.email;
+    target.avatar = identity.picture;
+  }
 }
 
 export async function createGroup(
@@ -119,19 +293,30 @@ export async function createGroup(
       name: groupName,
       createdAt: new Date().toISOString(),
     };
-    const player: Player = {
+
+    const account: Account = identity
+      ? accountForIdentity(db, identity)
+      : {
+          id: randomUUID(),
+          googleSub: null,
+          email: null,
+          avatar: null,
+          createdAt: new Date().toISOString(),
+        };
+    if (!identity) db.accounts.push(account);
+
+    const membership: Membership = {
       id: randomUUID(),
+      accountId: account.id,
       groupId: group.id,
       name: playerName,
-      token: randomUUID(),
       joinedAt: new Date().toISOString(),
-      ...identityFields(identity),
     };
 
     db.groups.push(group);
-    db.players.push(player);
+    db.memberships.push(membership);
     await write(db);
-    return { group, player };
+    return { group, player: toPlayer(db, membership) };
   });
 }
 
@@ -145,56 +330,59 @@ export async function joinGroup(
     const group = db.groups.find((g) => g.slug === slug);
     if (!group) return { error: "No existe ningún grupo con ese enlace." };
 
-    // Si ya jugaba aquí con esta cuenta de Google, recupera su ficha.
-    if (identity) {
-      const byGoogle = db.players.find(
-        (p) => p.groupId === group.id && p.googleSub === identity.sub,
+    const account = identity ? accountForIdentity(db, identity) : null;
+
+    // Si ya jugaba aquí con esta cuenta, recupera su ficha.
+    if (account) {
+      const mine = db.memberships.find(
+        (m) => m.groupId === group.id && m.accountId === account.id,
       );
-      if (byGoogle) return { group, player: byGoogle };
+      if (mine) {
+        await write(db);
+        return { group, player: toPlayer(db, mine) };
+      }
     }
 
-    // Si el nombre ya existe, devolvemos esa cuenta: así se recupera el historial
-    // cuando se pierde la cookie (otro móvil, navegador limpio, etc.).
-    const existing = db.players.find(
-      (p) =>
-        p.groupId === group.id &&
-        p.name.toLowerCase() === playerName.toLowerCase(),
+    // Si el nombre ya existe, devolvemos esa ficha.
+    const existing = db.memberships.find(
+      (m) =>
+        m.groupId === group.id &&
+        m.name.toLowerCase() === playerName.toLowerCase(),
     );
     if (existing) {
-      if (identity && existing.googleSub && existing.googleSub !== identity.sub) {
+      const owner = db.accounts.find((a) => a.id === existing.accountId);
+      if (identity && owner?.googleSub && owner.googleSub !== identity.sub) {
         return { error: "Ese nombre está vinculado a otra cuenta de Google." };
       }
-      if (identity && !existing.googleSub) {
-        Object.assign(existing, identityFields(identity));
-        await write(db);
+      if (identity && !owner?.googleSub) {
+        attachIdentity(db, existing.accountId, identity);
       }
-      return { group, player: existing };
+      await write(db);
+      return { group, player: toPlayer(db, existing) };
     }
 
-    const player: Player = {
+    const owner =
+      account ??
+      ({
+        id: randomUUID(),
+        googleSub: null,
+        email: null,
+        avatar: null,
+        createdAt: new Date().toISOString(),
+      } satisfies Account);
+    if (!account) db.accounts.push(owner);
+
+    const membership: Membership = {
       id: randomUUID(),
+      accountId: owner.id,
       groupId: group.id,
       name: playerName,
-      token: randomUUID(),
       joinedAt: new Date().toISOString(),
-      ...identityFields(identity),
     };
-    db.players.push(player);
+    db.memberships.push(membership);
     await write(db);
-    return { group, player };
+    return { group, player: toPlayer(db, membership) };
   });
-}
-
-function identityFields(identity?: GoogleIdentity | null) {
-  if (!identity) return {};
-  return { googleSub: identity.sub, email: identity.email, avatar: identity.picture };
-}
-
-export async function findPlayersByGoogleSub(sub: string): Promise<Player[]> {
-  const db = await read();
-  return db.players
-    .filter((p) => p.googleSub === sub)
-    .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt));
 }
 
 export async function linkGoogle(
@@ -203,13 +391,65 @@ export async function linkGoogle(
 ): Promise<Player | null> {
   return withLock(async () => {
     const db = await read();
-    const player = db.players.find((p) => p.id === playerId);
-    if (!player) return null;
-    Object.assign(player, identityFields(identity));
+    const membership = findMembership(db, playerId);
+    if (!membership) return null;
+    attachIdentity(db, membership.accountId, identity);
     await write(db);
-    return player;
+    const updated = findMembership(db, playerId);
+    return updated ? toPlayer(db, updated) : null;
   });
 }
+
+/* --- Sesiones ------------------------------------------------------------- */
+
+export async function createSession(
+  membershipId: string,
+): Promise<{ id: string; token: string } | null> {
+  return withLock(async () => {
+    const db = await read();
+    if (!findMembership(db, membershipId)) return null;
+
+    const token = randomBytes(32).toString("base64url");
+    const now = new Date();
+    const session: Session = {
+      id: randomUUID(),
+      membershipId,
+      tokenHash: sha256(token),
+      createdAt: now.toISOString(),
+      lastSeenAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + 365 * 864e5).toISOString(),
+    };
+    db.sessions.push(session);
+    await write(db);
+    return { id: session.id, token };
+  });
+}
+
+export async function getSessionPlayer(
+  sessionId: string,
+  token: string,
+): Promise<Player | null> {
+  if (!token) return null;
+  const db = await read();
+  const session = db.sessions.find((s) => s.id === sessionId);
+  if (!session) return null;
+  if (session.tokenHash !== sha256(token)) return null;
+  if (Date.parse(session.expiresAt) <= Date.now()) return null;
+
+  const membership = findMembership(db, session.membershipId);
+  return membership ? toPlayer(db, membership) : null;
+}
+
+export async function deleteSession(sessionId: string): Promise<void> {
+  await withLock(async () => {
+    const db = await read();
+    const before = db.sessions.length;
+    db.sessions = db.sessions.filter((s) => s.id !== sessionId);
+    if (db.sessions.length !== before) await write(db);
+  });
+}
+
+/* --- Calendario y pronósticos --------------------------------------------- */
 
 /** Sustituye el calendario completo (sincronización con la API). */
 export async function applyFixtures(
@@ -253,7 +493,6 @@ export async function upsertPrediction(input: {
     }
 
     const prediction: Prediction = {
-      id: randomUUID(),
       groupId: input.groupId,
       playerId: input.playerId,
       fixtureId: input.fixtureId,

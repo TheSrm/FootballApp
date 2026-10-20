@@ -1,5 +1,5 @@
-// Borra grupos, jugadores, pronósticos y calendario. La siguiente petición
-// vuelve a descargar el calendario de la Champions.
+// Borra grupos, cuentas, sesiones, pronósticos y calendario. La siguiente
+// petición vuelve a descargar el calendario de la Champions.
 //
 // Con DATABASE_URL definida limpia Postgres; si no, borra data/db.json.
 import { promises as fs } from "node:fs";
@@ -24,12 +24,20 @@ if (databaseUrl) {
   const client = new Client({ connectionString: databaseUrl });
   await client.connect();
 
-  const { rows } = await client.query("select to_regclass('public.groups') as table");
-  if (rows[0].table) {
+  const { rows } = await client.query(
+    "select to_regclass('public.memberships') as memberships, to_regclass('public.players') as players",
+  );
+
+  if (rows[0].memberships) {
     await client.query(
-      "truncate table predictions, fixtures, players, groups, meta",
+      `truncate table
+         predictions, sessions, memberships, accounts,
+         fixtures, groups, settings, sync_runs`,
     );
+  } else if (rows[0].players) {
+    await client.query("truncate table predictions, fixtures, players, groups, meta");
   }
+
   await client.end();
   console.log("Base de datos Postgres vaciada.");
 } else {

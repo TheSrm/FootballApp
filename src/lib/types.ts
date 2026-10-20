@@ -17,17 +17,42 @@ export type Group = {
   createdAt: string;
 };
 
-export type Player = {
+/** Persona: una cuenta de Google (o una cuenta anónima si aún no ha entrado). */
+export type Account = {
   id: string;
+  googleSub: string | null;
+  email: string | null;
+  avatar: string | null;
+  createdAt: string;
+};
+
+/** Ficha de una persona dentro de una porra. El nombre es propio de cada porra. */
+export type Membership = {
+  id: string;
+  accountId: string;
   groupId: string;
   name: string;
-  /** Secreto de sesión: evita que alguien se haga pasar por otro jugador. */
-  token: string;
   joinedAt: string;
-  /** Cuenta de Google vinculada (opcional). */
-  googleSub?: string | null;
-  email?: string | null;
-  avatar?: string | null;
+};
+
+/**
+ * Vista de una ficha con los datos de su cuenta. Es lo que consume la interfaz:
+ * el nombre sale de la porra; el avatar y el Google, de la cuenta.
+ */
+export type Player = Membership & {
+  googleSub: string | null;
+  email: string | null;
+  avatar: string | null;
+};
+
+/** Sesión abierta en un navegador. Solo se guarda el hash del token. */
+export type Session = {
+  id: string;
+  membershipId: string;
+  tokenHash: string;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
 };
 
 export type Fixture = {
@@ -49,8 +74,8 @@ export type Fixture = {
 };
 
 export type Prediction = {
-  id: string;
   groupId: string;
+  /** Ficha que pronostica (siempre de este grupo). */
   playerId: string;
   fixtureId: string;
   home: number;
@@ -60,9 +85,12 @@ export type Prediction = {
 
 export type DataSource = "espn" | "fallback";
 
+/** Forma del backend JSON (el mismo modelo que las tablas de Postgres). */
 export type Db = {
+  accounts: Account[];
+  memberships: Membership[];
+  sessions: Session[];
   groups: Group[];
-  players: Player[];
   fixtures: Fixture[];
   predictions: Prediction[];
   /** Última sincronización correcta con la API, en ISO. */

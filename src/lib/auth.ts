@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getPlayer } from "./db";
+import { createSession, deleteSession, getSessionPlayer } from "./db";
 import type { Player } from "./types";
 import {
   openIdentity,
@@ -16,28 +16,28 @@ const IDENTITY_COOKIE = "porra_google";
 const IDENTITY_MAX_AGE = 60 * 60 * 24 * 180;
 const secure = process.env.NODE_ENV === "production";
 
-export type Session = { playerId: string; token: string };
+export type Session = { id: string; token: string };
 
 export async function getSession(): Promise<Session | null> {
   const raw = (await cookies()).get(COOKIE)?.value;
   if (!raw) return null;
-  const [playerId, token] = raw.split(".");
-  if (!playerId || !token) return null;
-  return { playerId, token };
+  const [id, token] = raw.split(".");
+  if (!id || !token) return null;
+  return { id, token };
 }
 
-/** Devuelve el jugador solo si el token de la cookie coincide con el guardado. */
+/** Devuelve la ficha solo si la sesión existe y el token coincide. */
 export async function getCurrentPlayer(): Promise<Player | null> {
   const session = await getSession();
   if (!session) return null;
-  const player = await getPlayer(session.playerId);
-  if (!player || player.token !== session.token) return null;
-  return player;
+  return getSessionPlayer(session.id, session.token);
 }
 
 export async function setSession(player: Player) {
+  const session = await createSession(player.id);
+  if (!session) return;
   const store = await cookies();
-  store.set(COOKIE, `${player.id}.${player.token}`, {
+  store.set(COOKIE, `${session.id}.${session.token}`, {
     httpOnly: true,
     sameSite: "lax",
     secure,
@@ -47,6 +47,8 @@ export async function setSession(player: Player) {
 }
 
 export async function clearSession() {
+  const session = await getSession();
+  if (session) await deleteSession(session.id);
   const store = await cookies();
   store.delete(COOKIE);
 }

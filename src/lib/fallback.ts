@@ -46,8 +46,10 @@ export function fallbackDb(): Db {
   ];
 
   return {
+    accounts: [],
+    memberships: [],
+    sessions: [],
     groups: [],
-    players: [],
     fixtures,
     predictions: [],
     lastSync: null,
