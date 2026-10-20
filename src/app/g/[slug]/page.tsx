@@ -62,15 +62,12 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
   const identity = await readIdentity();
   const noSpoilers = await readNoSpoilers();
 
-  // Datos reales: 10 minutos por defecto; 90 segundos si hay partidos en juego.
+  // Datos reales: sincronizamos en background sin bloquear el render.
   // (En directo la página además se refresca sola cada dos minutos.)
   const before = await getFixtures();
   const live = hasLiveWindow(before);
-  try {
-    await ensureFresh(live ? 90_000 : undefined);
-  } catch {
-    // Sin conexión: seguimos con lo último que haya guardado.
-  }
+  // Fire-and-forget: no bloqueamos el render; los datos se actualizan en la próxima carga.
+  ensureFresh(live ? 90_000 : undefined).catch(() => {});
 
   const [players, predictions, fixtures, meta] = await Promise.all([
     getPlayers(group.id),

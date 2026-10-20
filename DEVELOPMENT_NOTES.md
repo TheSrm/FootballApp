@@ -117,6 +117,7 @@ const started = useStarted(kickoff);  // hook con useEffect + interval
 - Cache: 10 min default, 90 seg si hay `live`.
 - Auto-refresh en cliente: 2 min mientras `hasLiveWindow()`.
 - Cron recomendado: `GET /api/sync` cada 10-15 min (header `Authorization: Bearer ${CRON_SECRET}`).
+- **No bloquear el render**: `ensureFresh()` en fire-and-forget (`ensureFresh(...).catch(() => {})`), no `await`. Los datos se actualizan en la próxima carga o via `LiveRefresh`.
 
 ---
 
