@@ -100,7 +100,22 @@ cargar después. El script solo admite partidos ya terminados, se salta el cierr
 del kickoff y no toca los resultados: los puntos se recalculan solos con el
 marcador real de ESPN.
 
-1. Copia `scripts/predictions.example.json` y rellena los marcadores:
+1. Copia `scripts/predictions.example.json` y rellena los marcadores. Para un
+   jugador concreto:
+
+   ```json
+   {
+     "group": "E62ED",
+     "player": "Sergio",
+     "matches": [
+       { "fixture": "Real Madrid - Bayern", "score": "2-1" },
+       { "fixture": "Inter - Arsenal", "score": "0-2" }
+     ]
+   }
+   ```
+
+   Para varios jugadores a la vez, cambia `player`/`score` por un mapa
+   `scores` por partido:
 
    ```json
    {
@@ -117,14 +132,19 @@ marcador real de ESPN.
 2. Primero en seco, luego de verdad:
 
    ```bash
-   npm run predictions:load -- predictions.json --dry-run
-   npm run predictions:load -- predictions.json
+   node scripts/load-predictions.mjs predictions.json --simular
+   node scripts/load-predictions.mjs predictions.json
    ```
 
+   También vale `npm run predictions:load -- predictions.json`, pero para pasar
+   opciones (`--simular`, `--overwrite`) hay que usar `node` directamente o
+   añadir un segundo `--`.
+
 - `group` es el slug del enlace; también vale `--group E62ED`.
+- `player` (o `--player Sergio`) asigna todos los partidos a esa ficha. El
+  nombre puede ser corto («Inés») si no hay otra ficha que coincida.
 - `fixture` va como «Local - Visitante», con el nombre completo o la abreviatura.
   Si hay varios partidos entre los mismos equipos, añade `"matchday": 2`.
-- Los nombres de jugadores tienen que coincidir con los de la porra.
 - Por defecto no pisa un pronóstico que ya exista; usa `--overwrite` si quieres
   reemplazarlo.
 - Se puede agrupar por jornadas con `"matchdays": [{ "matchday": 2, "matches":
@@ -182,7 +202,8 @@ npm run build            # build de producción
 npm run lint             # eslint
 npm run typecheck        # tsc
 npm run db:reset         # borra grupos y pronósticos (JSON local o Postgres)
-npm run predictions:load -- fichero.json   # pronósticos atrasados
+npm run predictions:load -- fichero.json           # pronósticos atrasados
+node scripts/load-predictions.mjs fichero.json --simular   # ver sin escribir
 ```
 
 ## Ideas para la v2

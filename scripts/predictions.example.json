@@ -1,17 +1,16 @@
 {
   "group": "E62ED",
-  "matchdays": [
+  "player": "Sergio",
+  "matches": [
     {
+      "fixture": "Real Madrid - Bayern",
       "matchday": 2,
-      "matches": [
-        {
-          "fixture": "Real Madrid - Bayern",
-          "scores": {
-            "Sergio": "2-1",
-            "Inés": "1-1"
-          }
-        }
-      ]
+      "score": "2-1"
+    },
+    {
+      "fixture": "Inter - Arsenal",
+      "matchday": 2,
+      "score": "0-2"
     }
   ]
 }

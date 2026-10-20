@@ -12,21 +12,31 @@ import path from "node:path";
 
 const { positional, flags, values } = parseArgs(process.argv.slice(2));
 const file = positional[0];
-const dryRun = flags.has("--dry-run");
+// npm se queda con `--dry-run` (tiene el suyo) y lo deja en npm_config_dry_run.
+const dryRun =
+  flags.has("--dry-run") ||
+  flags.has("--simular") ||
+  process.env.npm_config_dry_run === "true" ||
+  process.env.npm_config_dry_run === "1";
 const overwrite = flags.has("--overwrite");
 const allowUnfinished = flags.has("--allow-unfinished");
 const groupArg = values.group;
+const playerArg = values.player;
 
 if (!file) {
   console.error(
     [
-      "Uso: npm run predictions:load -- <fichero.json> [opciones]",
+      "Uso: node scripts/load-predictions.mjs <fichero.json> [opciones]",
+      "",
+      "También: npm run predictions:load -- <fichero.json> (sin opciones)",
       "",
       "Opciones:",
-      "  --dry-run           enseña lo que haría, sin escribir nada",
+      "  --simular           enseña lo que haría, sin escribir nada",
+      "  --dry-run           igual que --simular (si se pasa directo a node)",
       "  --overwrite         reemplaza pronósticos que ya existían",
       "  --allow-unfinished   permite partidos aún no terminados",
       "  --group <slug>       fuerza la porra (si el JSON no la trae)",
+      "  --player <nombre>    carga los pronósticos de un solo jugador",
     ].join("\n"),
   );
   process.exit(1);
@@ -36,11 +46,12 @@ function parseArgs(argv) {
   const flags = new Set();
   const values = {};
   const positional = [];
+  const valueFlags = new Set(["--group", "--player"]);
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--group") {
-      values.group = argv[index + 1];
+    if (valueFlags.has(arg)) {
+      values[arg.slice(2)] = argv[index + 1];
       index += 1;
     } else if (arg.startsWith("--")) {
       flags.add(arg);
@@ -74,6 +85,25 @@ function parseScore(value) {
     return validScore(home, away) ? [home, away] : null;
   }
   return null;
+}
+
+/** Fichas cuyo nombre contiene todas las palabras escritas («Inés» → la Inés). */
+function matchingMembers(members, wanted) {
+  const needle = normalize(wanted).split(" ").filter(Boolean);
+  if (needle.length === 0) return [];
+  return members.filter((member) => {
+    const words = normalize(member.name).split(" ").filter(Boolean);
+    return needle.every((token) => words.includes(token));
+  });
+}
+
+function findMember(members, wanted) {
+  const exact = members.filter(
+    (member) => normalize(member.name) === normalize(wanted),
+  );
+  if (exact.length === 1) return exact[0];
+  const candidates = matchingMembers(members, wanted);
+  return candidates.length === 1 ? candidates[0] : null;
 }
 
 function validScore(home, away) {
@@ -183,6 +213,10 @@ async function readInput() {
     throw new Error('Falta la porra: añade "group" al JSON o pasa --group <slug>.');
   }
 
+  // Modo "un jugador": `player` + `score` por partido. También vale --player.
+  const player =
+    playerArg ?? (Array.isArray(data) ? null : (data.player ?? data.membership));
+
   let matches = [];
   if (Array.isArray(data)) {
     matches = data;
@@ -201,15 +235,25 @@ async function readInput() {
     throw new Error('El JSON no tiene partidos: usa "matches" o "matchdays".');
   }
 
-  return { group, matches };
+  if (player) {
+    matches = matches.map((match) => {
+      if (!match || typeof match !== "object") return match;
+      if (match.scores || match.score === undefined) return match;
+      return { ...match, scores: { [player]: match.score } };
+    });
+  }
+
+  return { group, player, matches };
 }
 
 async function main() {
-  const { group: groupKey, matches } = await readInput();
+  const { group: groupKey, player, matches } = await readInput();
   const databaseUrl = await loadDatabaseUrl();
 
   console.log(dryRun ? "Vista previa (no se escribe nada)" : "Cargando pronósticos");
-  console.log(`Destino: ${databaseUrl ? "Postgres" : "data/db.json"}\n`);
+  console.log(`Destino: ${databaseUrl ? "Postgres" : "data/db.json"}`);
+  if (player) console.log(`Jugador: ${player}`);
+  console.log();
 
   const result = databaseUrl
     ? await loadPostgres(databaseUrl, groupKey, matches)
@@ -226,7 +270,7 @@ async function main() {
     `\nResumen: ${result.created} nuevos, ${result.updated} actualizados, ` +
       `${result.same} sin cambios, ${result.skipped} omitidos.`,
   );
-  if (dryRun) console.log("Vista previa: vuelve a ejecutarlo sin --dry-run para guardar.");
+  if (dryRun) console.log("Vista previa: vuelve a ejecutarlo sin --simular para guardar.");
 }
 
 function report(label, score, state) {
@@ -268,9 +312,7 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
       "select id, name from memberships where group_id = $1",
       [group.id],
     );
-    const membersByName = new Map(
-      memberships.rows.map((row) => [normalize(row.name), row]),
-    );
+    const members = memberships.rows;
 
     const fixturesResult = await client.query(
       `select id, matchday, home, away, home_abbr, away_abbr,
@@ -334,11 +376,15 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
       );
 
       for (const [playerName, rawScore] of Object.entries(entry.scores)) {
-        const membership = membersByName.get(normalize(playerName));
+        const membership = findMember(members, playerName);
         if (!membership) {
+          const candidates = matchingMembers(members, playerName);
           errors.push(
-            `${fixture.home} - ${fixture.away}: no existe "${playerName}" en esta porra. ` +
-              `Jugadores: ${memberships.rows.map((row) => row.name).join(", ") || "(ninguno)"}.`,
+            candidates.length > 1
+              ? `${fixture.home} - ${fixture.away}: "${playerName}" coincide con varias fichas ` +
+                  `(${candidates.map((row) => row.name).join(", ")}). Escribe el nombre completo.`
+              : `${fixture.home} - ${fixture.away}: no existe "${playerName}" en esta porra. ` +
+                  `Jugadores: ${members.map((row) => row.name).join(", ") || "(ninguno)"}.`,
           );
           continue;
         }
@@ -443,9 +489,6 @@ async function loadJson(groupKey, matches) {
   const memberships = (db.memberships ?? db.players ?? []).filter(
     (member) => member.groupId === group.id,
   );
-  const membersByName = new Map(
-    memberships.map((member) => [normalize(member.name), member]),
-  );
   const fixtures = (db.fixtures ?? []).map((fixture) => ({
     ...fixture,
     matchday: Number(fixture.matchday),
@@ -492,11 +535,15 @@ async function loadJson(groupKey, matches) {
     );
 
     for (const [playerName, rawScore] of Object.entries(entry.scores)) {
-      const membership = membersByName.get(normalize(playerName));
+      const membership = findMember(memberships, playerName);
       if (!membership) {
+        const candidates = matchingMembers(memberships, playerName);
         errors.push(
-          `${fixture.home} - ${fixture.away}: no existe "${playerName}" en esta porra. ` +
-            `Jugadores: ${memberships.map((member) => member.name).join(", ") || "(ninguno)"}.`,
+          candidates.length > 1
+            ? `${fixture.home} - ${fixture.away}: "${playerName}" coincide con varias fichas ` +
+                `(${candidates.map((member) => member.name).join(", ")}). Escribe el nombre completo.`
+            : `${fixture.home} - ${fixture.away}: no existe "${playerName}" en esta porra. ` +
+                `Jugadores: ${memberships.map((member) => member.name).join(", ") || "(ninguno)"}.`,
         );
         continue;
       }
