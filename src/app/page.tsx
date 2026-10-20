@@ -18,15 +18,18 @@ const AUTH_ERRORS: Record<string, string> = {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ code?: string; auth?: string; google?: string }>;
+  searchParams: Promise<{ code?: string; auth?: string }>;
 }) {
   const player = await getCurrentPlayer();
   if (player) {
     const group = await getGroupById(player.groupId);
-    if (group) redirect(`/g/${group.code}`);
+    if (group) redirect(`/g/${group.slug}`);
   }
 
   const { code, auth } = await searchParams;
+  // Enlaces antiguos repartidos como /?code=XXXX.
+  if (code) redirect(`/g/${code}`);
+
   const pending = await readPendingIdentity();
   const googleEnabled = isGoogleEnabled();
   const authError = auth ? (AUTH_ERRORS[auth] ?? null) : null;
@@ -46,8 +49,8 @@ export default async function HomePage({
         </h1>
 
         <p className="mt-5 max-w-md text-[14px] leading-relaxed text-ink-soft">
-          Pronostica los marcadores de cada jornada con tus amigos. Sin
-          descargas, sin registro: un código y a discutir.
+          Pronostica los marcadores de cada jornada con tus amigos. Crea la
+          porra, comparte el enlace y a discutir.
         </p>
       </header>
 
@@ -85,7 +88,7 @@ export default async function HomePage({
               <GoogleButton />
               <div className="my-7 flex items-center gap-3">
                 <span className="h-px flex-1 bg-rule" />
-                <span className="eyebrow">o entra con tu nombre</span>
+                <span className="eyebrow">o crea el grupo con tu nombre</span>
                 <span className="h-px flex-1 bg-rule" />
               </div>
             </div>
@@ -98,10 +101,7 @@ export default async function HomePage({
           </p>
         ) : null}
 
-        <LandingForms
-          initialCode={code ?? ""}
-          defaultName={pending?.name ?? ""}
-        />
+        <LandingForms defaultName={pending?.name ?? ""} />
       </div>
 
       <section className="mt-12 grid gap-6 border-t border-rule pt-6 sm:grid-cols-3 sm:gap-8">
@@ -109,11 +109,11 @@ export default async function HomePage({
           {
             step: "01",
             title: "Crea el grupo",
-            text: "Te damos un código de cinco caracteres.",
+            text: "Diez segundos. Sin instalar nada.",
           },
           {
             step: "02",
-            title: "Comparte el link",
+            title: "Comparte el enlace",
             text: "Quien lo abra entra directo a la porra.",
           },
           {

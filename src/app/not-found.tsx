@@ -8,7 +8,7 @@ export default function NotFound() {
         Esta porra no existe
       </h1>
       <p className="mt-3 text-[13.5px] leading-relaxed text-ink-soft">
-        Revisa el código con tu grupo, puede que se haya copiado mal.
+        Revisa el enlace, puede que se haya copiado a medias.
       </p>
       <Link href="/" className="btn mt-7 self-start">
         Volver al inicio

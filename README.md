@@ -1,9 +1,9 @@
 # La Porra · Champions
 
 Webapp para pronosticar los resultados de la Champions con amigos. Sin
-instalaciones: se crea un grupo, se comparte un código de cinco caracteres y
-cada uno mete sus marcadores antes del pitido inicial. Los partidos y los
-resultados se actualizan solos con datos reales.
+instalaciones: se crea un grupo, se comparte el enlace y cada uno mete sus
+marcadores antes del pitido inicial. Los partidos y los resultados se actualizan
+solos con datos reales.
 
 ## Arrancar
 
@@ -66,7 +66,7 @@ Quien ya esté jugando puede vincular su cuenta desde la cabecera del grupo.
 src/
   app/
     page.tsx                    landing: entrar con Google, crear o unirse
-    g/[code]/page.tsx           jornada, pronósticos y clasificación
+    g/[slug]/page.tsx           jornada, pronósticos y clasificación
     reglas/page.tsx
     api/auth/google/            inicio y callback de OAuth
     api/sync/route.ts           sincronización para cron

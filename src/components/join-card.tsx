@@ -23,33 +23,37 @@ export function JoinCard({
         <h1 className="mt-2 font-display text-[30px] leading-[1.05]">
           {group.name}
         </h1>
-        <p className="mt-2 font-mono text-xs tracking-[0.3em] text-ink-faint">
-          {group.code}
+        <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
+          Entra y empieza a pronosticar. Los marcadores se cierran en el pitido
+          inicial de cada partido.
         </p>
 
         {googleEnabled ? (
           <div className="mt-7">
             <GoogleButton
               label="Entrar con Google"
-              next={`/g/${group.code}`}
+              next={`/g/${group.slug}`}
             />
             <div className="my-6 flex items-center gap-3">
               <span className="h-px flex-1 bg-rule" />
-              <span className="eyebrow">o con tu nombre</span>
+              <span className="eyebrow">o entra con tu nombre</span>
               <span className="h-px flex-1 bg-rule" />
             </div>
           </div>
         ) : null}
 
-        <form action={action} className="mt-7 flex flex-col gap-5">
-          <input type="hidden" name="code" value={group.code} />
+        <form
+          action={action}
+          className={`flex flex-col gap-5 ${googleEnabled ? "" : "mt-7"}`}
+        >
+          <input type="hidden" name="slug" value={group.slug} />
           <label className="flex flex-col gap-1.5">
             <span className="eyebrow">¿Con qué nombre juegas?</span>
             <input
               name="playerName"
               required
               maxLength={20}
-              autoFocus
+              autoFocus={!googleEnabled}
               defaultValue={defaultName}
               placeholder="Tu nombre"
               className="field"
