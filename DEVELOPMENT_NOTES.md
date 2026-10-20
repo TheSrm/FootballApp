@@ -1,0 +1,153 @@
+# Development Notes & Lessons Learned
+
+> Mantén este archivo actualizado con cada hallazgo relevante. Evita repetir errores.
+
+---
+
+## Next.js 15+ Server Actions
+
+### ❌ No uses `revalidatePath` con rutas dinámicas en Server Actions
+```ts
+// MAL - causa timeout en Vercel (ERR_ABORTED)
+export async function toggleNoSpoilersAction() {
+  await toggleNoSpoilers();
+  revalidatePath("/g/[slug]", "page");  // 💥 No resuelve la ruta dinámica
+}
+```
+
+### ✅ Next.js revalida la página actual automáticamente
+```ts
+// BIEN - basta con mutar la cookie/DB
+export async function toggleNoSpoilersAction() {
+  await toggleNoSpoilers();  // Next.js hace router.refresh() implícito
+}
+```
+**Regla**: Si el Server Action se invoca desde `<form action={...}>` en la misma página, **nunca** llames a `revalidatePath` manualmente.
+
+---
+
+## Cookies
+
+### ❌ Borrar cookie sin `path` coincide
+```ts
+store.delete("cookie_name");  // 💥 Falla si se creó con path="/"
+```
+
+### ✅ Usar mismo `path` al crear y borrar
+```ts
+// Crear
+store.set("cookie_name", "1", { path: "/", ... });
+
+// Borrar
+store.delete("cookie_name");  // Next.js usa path="/" por defecto en delete()
+```
+**Nota**: En `next/headers` v15, `delete()` ya usa `path: "/"` por defecto. No pases segundo argumento.
+
+---
+
+## React Purity (ESLint `react-hooks/purity`)
+
+### ❌ `Date.now()` / `Date.parse()` en render
+```ts
+const hideMatchday = current.some(v => Date.parse(v.kickoff) <= Date.now());
+// 💥 "Cannot call impure function during render"
+```
+
+### ✅ Extraer a variable fuera del loop o usar `useEffect` en cliente
+```ts
+// Server Component: calcular una vez
+const now = Date.now();  // Una sola llamada, no en callback
+const hideMatchday = current.some(v => Date.parse(v.kickoff) <= now);
+
+// O en Client Component:
+const started = useStarted(kickoff);  // hook con useEffect + interval
+```
+
+---
+
+## Vercel Deployment
+
+- **No testees en local** salvo que se pida explícitamente (el usuario prueba en producción).
+- Los logs de build en Vercel son la fuente de verdad para TypeScript/ESLint.
+- `x-vercel-id` header confirma deploy nuevo (`age=0` = fresh).
+
+---
+
+## Testing con Playwright/Browser Tools
+
+- Las pestañas se quedan "loading" si hay requests pendientes (prefetch de RSC).
+- Usa `browser.network.list({ tabID })` para ver requests fallidos (`ERR_ABORTED` = server action timeout).
+- `browser.wait({ condition: "text", ... })` es más fiable que `reload()` + snapshot.
+
+---
+
+## Patrones de UI - Botones
+
+### Clases base en `globals.css`
+```css
+.btn          /* Botón principal (ink bg) */
+.btn-plain    /* Botón secundario (border rule) */
+.link-btn     /* Botón tipo enlace (eyebrow, sin bg/border) */
+```
+
+### Estados obligatorios
+```css
+:hover   { color/bg change }
+:active  { transform: scale(0.98) }
+:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px }
+:disabled { cursor: not-allowed; opacity: 0.5 }
+```
+
+**Aplicar a**: `<button>`, `<Link>`, `<a>` que actúan como acciones.
+
+---
+
+## Esquema de Base de Datos (Postgres/JSON)
+
+- `players` → `memberships` + `accounts` (separación identidad/pertenencia).
+- `sessions.tokenHash = sha256(token)` — nunca guardar token en claro.
+- `fixtures.liveClock` / `livePhase` — nulos en histórico, poblados en vivo.
+- `predictions` únicas por `(groupId, playerId, fixtureId)` (upsert).
+
+---
+
+## Sincronización ESPN
+
+- Endpoint: `site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard`
+- Cache: 10 min default, 90 seg si hay `live`.
+- Auto-refresh en cliente: 2 min mientras `hasLiveWindow()`.
+- Cron recomendado: `GET /api/sync` cada 10-15 min (header `Authorization: Bearer ${CRON_SECRET}`).
+
+---
+
+## No Spoilers Mode
+
+- Cookie `porra_nospoilers` (httpOnly, 1 año).
+- `hideMatchday`: jornada seleccionada tiene partidos empezados pero no todos terminados.
+- `hideStandings`: **cualquier** jornada abierta → oculta clasificación + evolución global.
+- Sanitizar `fixture` antes de pasarlo a Client Component (`homeScore: null, awayScore: null, points: null`).
+
+---
+
+## Comandos Útiles
+
+```bash
+npm run lint        # ESLint (incluye react-hooks/purity)
+npm run typecheck   # tsc --noEmit
+npm run build       # Build completo (lint + typecheck + compile)
+npm run dev         # Dev server (Turbopack)
+```
+
+---
+
+## Próximas Mejoras (Backlog)
+
+- [ ] Rotar password Neon + actualizar `DATABASE_URL` en Vercel/.env.local
+- [ ] Regenerar slug de grupo `E62ED` (5 chars → más legible)
+- [ ] Tests E2E automatizados para login / predicciones / no-spoilers
+- [ ] PWA: manifest + service worker offline (fallback fixtures)
+- [ ] Migración a App Router completo (eliminar pages/ si queda algo)
+
+---
+
+*Última actualización: 2026-10-20 — commit c1eba4f*
