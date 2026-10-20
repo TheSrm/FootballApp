@@ -76,14 +76,14 @@ export default async function HomePage({
             <span className="flex items-center gap-4">
               <Link
                 href="/porras"
-                className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+                className="link-btn"
               >
                 Tus porras
               </Link>
               <form action={forgetGoogleAction}>
                 <button
                   type="submit"
-                  className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-signal"
+                  className="link-btn signal"
                 >
                   No soy yo
                 </button>

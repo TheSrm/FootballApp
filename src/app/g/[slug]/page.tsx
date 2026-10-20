@@ -182,7 +182,7 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
             {isGoogleEnabled() && !me.googleSub ? (
               <a
                 href="/api/auth/google?link=1"
-                className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+                className="link-btn"
               >
                 Vincular Google
               </a>
@@ -190,7 +190,7 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
             {identity ? (
               <Link
                 href="/porras"
-                className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+                className="link-btn"
               >
                 Mis porras
               </Link>
@@ -203,7 +203,7 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
                     ? "Volver a mostrar los resultados"
                     : "Ocultar los resultados hasta el final de la jornada"
                 }
-                className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+                className="link-btn"
               >
                 {noSpoilers ? "Ver resultados" : "Sin spoilers"}
               </button>
@@ -211,7 +211,7 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
             <form action={leaveGroupAction}>
               <button
                 type="submit"
-                className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-signal"
+                className="link-btn signal"
               >
                 Salir
               </button>

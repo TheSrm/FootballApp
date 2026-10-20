@@ -19,7 +19,7 @@ export default async function PorrasPage() {
         <span className="eyebrow">Tus porras</span>
         <Link
           href="/"
-          className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+          className="link-btn"
         >
           Portada
         </Link>
@@ -42,7 +42,7 @@ export default async function PorrasPage() {
                 <input type="hidden" name="playerId" value={player.id} />
                 <button
                   type="submit"
-                  className="flex w-full items-baseline justify-between gap-3 py-3 text-left transition hover:text-signal"
+                  className="flex w-full items-baseline justify-between gap-3 py-3 text-left transition hover:text-signal focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal focus-visible:outline-offset-2 active:bg-ink/5"
                 >
                   <span className="font-display text-[19px] leading-snug">
                     {group.name}
@@ -58,7 +58,7 @@ export default async function PorrasPage() {
       <form action={forgetGoogleAction} className="mt-10">
         <button
           type="submit"
-          className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-signal"
+          className="link-btn signal"
         >
           No soy yo · cambiar de cuenta
         </button>

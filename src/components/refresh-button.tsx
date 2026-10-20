@@ -30,7 +30,7 @@ export function RefreshButton({ label }: { label: string }) {
         type="button"
         onClick={refresh}
         disabled={pending}
-        className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink disabled:opacity-50"
+        className="link-btn"
       >
         {pending ? "Actualizando…" : "Actualizar"}
       </button>

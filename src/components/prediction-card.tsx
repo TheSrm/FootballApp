@@ -73,7 +73,7 @@ function Stepper({
         type="button"
         aria-label={`Bajar goles de ${label}`}
         onClick={() => onChange(Math.max(0, value - 1))}
-        className="px-2 text-sm text-ink-soft transition hover:bg-ink hover:text-paper active:bg-ink active:text-paper"
+        className="px-2 text-sm text-ink-soft transition hover:bg-ink hover:text-paper active:bg-ink active:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal focus-visible:outline-offset-2"
       >
         −
       </button>
@@ -84,7 +84,7 @@ function Stepper({
         type="button"
         aria-label={`Subir goles de ${label}`}
         onClick={() => onChange(Math.min(20, value + 1))}
-        className="px-2 text-sm text-ink-soft transition hover:bg-ink hover:text-paper active:bg-ink active:text-paper"
+        className="px-2 text-sm text-ink-soft transition hover:bg-ink hover:text-paper active:bg-ink active:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal focus-visible:outline-offset-2"
       >
         +
       </button>

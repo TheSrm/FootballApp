@@ -28,7 +28,7 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
     <button
       type="button"
       onClick={share}
-      className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+      className="link-btn"
     >
       {copied ? "¡Copiado!" : "Compartir"}
     </button>
