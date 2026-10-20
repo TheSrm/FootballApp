@@ -1,0 +1,280 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { savePrediction } from "@/lib/actions";
+
+export type FixtureView = {
+  id: string;
+  matchday: number;
+  stage: "league-phase" | "knockout-round-playoffs" | "round-of-16" | "quarterfinals" | "semifinals" | "final";
+  home: string;
+  away: string;
+  homeAbbr: string | null;
+  awayAbbr: string | null;
+  homeLogo: string | null;
+  awayLogo: string | null;
+  kickoff: string;
+  kickoffLabel: string;
+  status: "scheduled" | "live" | "finished";
+  homeScore: number | null;
+  awayScore: number | null;
+  prediction: { home: number; away: number } | null;
+  points: number | null;
+};
+
+type SaveState = "idle" | "pending" | "saved" | "error";
+
+function Crest({
+  src,
+  abbr,
+  name,
+}: {
+  src: string | null;
+  abbr: string | null;
+  name: string;
+}) {
+  return (
+    <span className="flex size-7 shrink-0 items-center justify-center">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          width={24}
+          height={24}
+          loading="lazy"
+          className="size-6 object-contain"
+        />
+      ) : (
+        <span className="font-mono text-[9px] uppercase tracking-tight text-ink-faint">
+          {abbr ?? name.slice(0, 3)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Stepper({
+  value,
+  onChange,
+  label,
+}: {
+  value: number;
+  onChange: (next: number) => void;
+  label: string;
+}) {
+  return (
+    <div className="flex items-stretch border border-rule bg-paper">
+      <button
+        type="button"
+        aria-label={`Bajar goles de ${label}`}
+        onClick={() => onChange(Math.max(0, value - 1))}
+        className="px-2 text-sm text-ink-soft transition hover:bg-ink hover:text-paper active:bg-ink active:text-paper"
+      >
+        −
+      </button>
+      <span className="w-7 border-x border-rule py-1 text-center font-mono text-[15px] font-bold tabular-nums">
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label={`Subir goles de ${label}`}
+        onClick={() => onChange(Math.min(20, value + 1))}
+        className="px-2 text-sm text-ink-soft transition hover:bg-ink hover:text-paper active:bg-ink active:text-paper"
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+function useStarted(kickoff: string) {
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    const tick = () => setStarted(Date.parse(kickoff) <= Date.now());
+    tick();
+    const timer = setInterval(tick, 15_000);
+    return () => clearInterval(timer);
+  }, [kickoff]);
+  return started;
+}
+
+function PointsStamp({ points }: { points: number | null }) {
+  if (points === null) return null;
+  if (points >= 3) {
+    return (
+      <span className="bg-ink px-2 py-1 font-mono text-[11px] font-bold text-paper">
+        +3
+      </span>
+    );
+  }
+  if (points === 1) {
+    return (
+      <span className="border border-ink px-2 py-1 font-mono text-[11px] font-bold">
+        +1
+      </span>
+    );
+  }
+  return (
+    <span className="border border-rule px-2 py-1 font-mono text-[11px] text-ink-faint">
+      0
+    </span>
+  );
+}
+
+export function PredictionCard({ fixture }: { fixture: FixtureView }) {
+  const router = useRouter();
+  const started = useStarted(fixture.kickoff);
+  const [home, setHome] = useState(fixture.prediction?.home ?? 0);
+  const [away, setAway] = useState(fixture.prediction?.away ?? 0);
+  const [saved, setSaved] = useState(fixture.prediction);
+  const [touched, setTouched] = useState(false);
+  const [state, setState] = useState<SaveState>("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const editable = fixture.status === "scheduled" && !started;
+  const finished = fixture.status === "finished";
+  const winner =
+    finished && fixture.homeScore !== null && fixture.awayScore !== null
+      ? Math.sign(fixture.homeScore - fixture.awayScore)
+      : 0;
+
+  // Autoguardado: medio segundo después del último toque.
+  useEffect(() => {
+    if (!touched || !editable) return;
+    const timer = setTimeout(async () => {
+      const result = await savePrediction(fixture.id, home, away);
+      if (result.ok) {
+        setSaved({ home, away });
+        setState("saved");
+        router.refresh();
+      } else {
+        setState("error");
+        setError(result.error);
+      }
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }, [home, away, touched, editable, fixture.id, router]);
+
+  useEffect(() => {
+    if (state !== "saved") return;
+    const timer = setTimeout(() => setState("idle"), 2500);
+    return () => clearTimeout(timer);
+  }, [state]);
+
+  const rows = [
+    {
+      side: "home" as const,
+      name: fixture.home,
+      abbr: fixture.homeAbbr,
+      logo: fixture.homeLogo,
+      value: home,
+      set: (next: number) => {
+        setTouched(true);
+        setState("pending");
+        setHome(next);
+      },
+      leads: winner > 0,
+    },
+    {
+      side: "away" as const,
+      name: fixture.away,
+      abbr: fixture.awayAbbr,
+      logo: fixture.awayLogo,
+      value: away,
+      set: (next: number) => {
+        setTouched(true);
+        setState("pending");
+        setAway(next);
+      },
+      leads: winner < 0,
+    },
+  ];
+
+  const hint = finished
+    ? fixture.prediction
+      ? `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
+      : "Sin pronóstico"
+    : editable
+      ? state === "pending"
+        ? "Guardando…"
+        : state === "saved"
+          ? "Guardado"
+          : state === "error"
+            ? (error ?? "No se pudo guardar")
+            : saved
+              ? `Tu pronóstico ${saved.home}-${saved.away}`
+              : ""
+      : fixture.prediction
+        ? `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
+        : "Sin pronóstico";
+
+  return (
+    <article className="py-3">
+      <header className="flex items-center justify-between gap-2">
+        <span className="eyebrow">{fixture.kickoffLabel}</span>
+        {fixture.status === "live" || (started && !finished) ? (
+          <span className="eyebrow flex items-center gap-1.5 text-signal">
+            <span className="size-1.5 animate-pulse bg-signal" />
+            En juego
+          </span>
+        ) : finished ? (
+          <span className="eyebrow">Final</span>
+        ) : null}
+      </header>
+
+      <div className="mt-1.5">
+        {rows.map((row) => {
+          const real =
+            row.side === "home" ? fixture.homeScore : fixture.awayScore;
+          const lockedValue = saved
+            ? row.side === "home"
+              ? saved.home
+              : saved.away
+            : null;
+
+          return (
+            <div
+              key={row.side}
+              className="flex items-center gap-2 border-b border-rule/50 py-1 last:border-b-0"
+            >
+              <Crest src={row.logo} abbr={row.abbr} name={row.name} />
+              <span
+                className={`min-w-0 flex-1 truncate text-[13.5px] ${
+                  row.leads ? "font-bold" : "font-medium"
+                }`}
+              >
+                {row.name}
+              </span>
+
+              {editable ? (
+                <Stepper value={row.value} onChange={row.set} label={row.name} />
+              ) : (
+                <span
+                  className={`w-9 text-right font-mono text-lg font-bold tabular-nums ${
+                    fixture.status === "live" ? "text-signal" : ""
+                  }`}
+                >
+                  {real ?? lockedValue ?? "–"}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <footer className="mt-1.5 flex min-h-5 items-center justify-between gap-3">
+        <span
+          className={`truncate text-[11px] ${
+            state === "error" ? "text-signal" : "text-ink-faint"
+          }`}
+        >
+          {hint}
+        </span>
+        {finished ? <PointsStamp points={fixture.points} /> : null}
+      </footer>
+    </article>
+  );
+}
