@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { savePrediction } from "@/lib/actions";
 
@@ -141,6 +141,7 @@ export function PredictionCard({
   const [touched, setTouched] = useState(false);
   const [state, setState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   const editable = fixture.status === "scheduled" && !started;
   const finished = fixture.status === "finished";
@@ -155,20 +156,22 @@ export function PredictionCard({
   // Autoguardado: medio segundo después del último toque.
   useEffect(() => {
     if (!touched || !editable) return;
-    const timer = setTimeout(async () => {
-      const result = await savePrediction(fixture.id, home, away);
-      if (result.ok) {
-        setSaved({ home, away });
-        setState("saved");
-        router.refresh();
-      } else {
-        setState("error");
-        setError(result.error);
-      }
+    const timer = setTimeout(() => {
+      startTransition(async () => {
+        const result = await savePrediction(fixture.id, home, away);
+        if (result.ok) {
+          setSaved({ home, away });
+          setState("saved");
+          router.refresh();
+        } else {
+          setState("error");
+          setError(result.error);
+        }
+      });
     }, 600);
 
     return () => clearTimeout(timer);
-  }, [home, away, touched, editable, fixture.id, router]);
+  }, [home, away, touched, editable, fixture.id, router, startTransition]);
 
   useEffect(() => {
     if (state !== "saved") return;
@@ -210,7 +213,7 @@ export function PredictionCard({
       ? `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
       : "Sin pronóstico"
     : editable
-      ? state === "pending"
+      ? isPending || state === "pending"
         ? "Guardando…"
         : state === "saved"
           ? "Guardado"
