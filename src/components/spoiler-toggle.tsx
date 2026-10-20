@@ -1,6 +1,7 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toggleNoSpoilersAction } from "@/lib/actions";
 
 export function SpoilerToggle({
@@ -10,41 +11,41 @@ export function SpoilerToggle({
   initial: boolean;
   hiding: boolean;
 }) {
-  const [optimistic, setOptimistic] = useOptimistic(initial);
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  // El modo está "armado" pero solo oculta si la jornada está en juego.
-  const activelyHiding = optimistic && hiding;
+  function handleClick() {
+    startTransition(async () => {
+      await toggleNoSpoilersAction();
+      router.refresh();
+    });
+  }
+
+  // Texto que refleja el estado actual y la acción al pulsar.
+  let label: string;
+  if (!initial) {
+    label = "Sin spoilers";
+  } else if (hiding) {
+    label = "Ver resultados";
+  } else {
+    label = "Sin spoilers (inactivo)";
+  }
 
   return (
-    <form
-      action={toggleNoSpoilersAction}
-      onSubmit={(e) => {
-        e.preventDefault();
-        startTransition(async () => {
-          setOptimistic(!optimistic);
-          await toggleNoSpoilersAction();
-        });
-      }}
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={pending}
+      title={
+        !initial
+          ? "Ocultar los resultados hasta el final de la jornada"
+          : hiding
+            ? "Volver a mostrar los resultados"
+            : "El modo está activo pero la jornada ya terminó; pulsa para desactivar"
+      }
+      className="link-btn"
     >
-      <button
-        type="submit"
-        title={
-          optimistic
-            ? hiding
-              ? "Volver a mostrar los resultados"
-              : "El modo está activo pero la jornada ya terminó; los resultados se ven"
-            : "Ocultar los resultados hasta el final de la jornada"
-        }
-        className="link-btn"
-        disabled={pending}
-      >
-        {optimistic
-          ? hiding
-            ? "Ver resultados"
-            : "Sin spoilers (inactivo)"
-          : "Sin spoilers"}
-      </button>
-    </form>
+      {pending ? "…" : label}
+    </button>
   );
 }
