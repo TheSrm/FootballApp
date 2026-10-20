@@ -7,7 +7,7 @@ export default function RulesPage() {
     <main className="mx-auto w-full max-w-xl flex-1 px-5 py-10">
       <Link
         href="/"
-        className="eyebrow underline decoration-rule decoration-1 underline-offset-4 transition hover:text-ink"
+        className="link-btn"
       >
         ← Volver
       </Link>

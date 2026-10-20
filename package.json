@@ -9,7 +9,9 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "db:reset": "node scripts/reset-db.mjs",
-    "predictions:load": "node scripts/load-predictions.mjs"
+    "predictions:load": "node scripts/load-predictions.mjs",
+    "predictions:generate": "node scripts/generate-template.mjs",
+    "predictions:show": "node scripts/show-predictions.mjs"
   },
   "dependencies": {
     "next": "16.4.2",

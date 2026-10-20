@@ -49,7 +49,7 @@ export type SyncResult =
   | { ok: true; fixtures: number; matchdays: number; updatedAt: string; skipped?: boolean }
   | { ok: false; error: string };
 
-export function seasonYear(now = new Date()): number {
+function seasonYear(now = new Date()): number {
   const fromEnv = Number(process.env.FOOTBALL_SEASON);
   if (Number.isInteger(fromEnv) && fromEnv > 2000) return fromEnv;
   const year = now.getUTCFullYear();
