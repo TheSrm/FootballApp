@@ -1,12 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import {
-  getCurrentPlayer,
-  readIdentity,
-  readNoSpoilers,
-  readPendingIdentity,
-} from "@/lib/auth";
+import { getCurrentPlayer, readIdentity, readNoSpoilers, readPendingIdentity } from "@/lib/auth";
 import { getFixtures, getGroupBySlug, getPlayers, getPredictions, getSyncMeta } from "@/lib/db";
 import { formatKickoff, formatRelative } from "@/lib/format";
 import { buildEvolution, buildStandings, pointsFor } from "@/lib/scoring";
@@ -16,10 +12,11 @@ import type { Stage, Standing } from "@/lib/types";
 import { EvolutionChart } from "@/components/evolution-chart";
 import { JoinCard } from "@/components/join-card";
 import { LiveRefresh } from "@/components/live-refresh";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { PredictionCard, type FixtureView } from "@/components/prediction-card";
-import { SpoilerToggle } from "@/components/spoiler-toggle";
 import { RefreshButton } from "@/components/refresh-button";
 import { ShareButton } from "@/components/share-button";
+import { SpoilerToggle } from "@/components/spoiler-toggle";
 import { leaveGroupAction } from "@/lib/actions";
 
 type PageProps = {
@@ -59,14 +56,36 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
     );
   }
 
+  // Stream the heavy content with a loading skeleton
+  return (
+    <Suspense fallback={<LoadingSkeleton />}>
+      <GroupContent
+        slug={slug}
+        group={group}
+        me={me}
+        searchParams={searchParams}
+      />
+    </Suspense>
+  );
+}
+
+async function GroupContent({
+  slug,
+  group,
+  me,
+  searchParams,
+}: {
+  slug: string;
+  group: { id: string; slug: string; name: string };
+  me: { id: string; name: string; avatar: string | null; googleSub: string | null };
+  searchParams: Promise<{ j?: string }>;
+}) {
   const identity = await readIdentity();
   const noSpoilers = await readNoSpoilers();
 
   // Datos reales: sincronizamos en background sin bloquear el render.
-  // (En directo la página además se refresca sola cada dos minutos.)
   const before = await getFixtures();
   const live = hasLiveWindow(before);
-  // Fire-and-forget: no bloqueamos el render; los datos se actualizan en la próxima carga.
   ensureFresh(live ? 90_000 : undefined).catch(() => {});
 
   const [players, predictions, fixtures, meta] = await Promise.all([
@@ -390,11 +409,8 @@ function buildTabLabels(
     const total = totals.get(stage) ?? 1;
     const index = (seen.get(stage) ?? 0) + 1;
     seen.set(stage, index);
-    const name = STAGE_NAMES[stage] ?? `Ronda ${matchday}`;
-    labels.set(
-      matchday,
-      total === 2 ? `${name} ${index === 1 ? "ida" : "vuelta"}` : total > 2 ? `${name} ${index}` : name,
-    );
+    const name = STAGE_NAMES[stage] ?? stage;
+    labels.set(matchday, total > 1 ? `${name} ${index}` : name);
   }
 
   return labels;
