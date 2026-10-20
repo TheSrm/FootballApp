@@ -1,5 +1,5 @@
 import { applyFixtures, getSyncMeta } from "./db";
-import type { Fixture, MatchStatus, Stage } from "./types";
+import type { Fixture, LivePhase, MatchStatus, Stage } from "./types";
 
 /**
  * Datos reales de la Champions desde el endpoint público de ESPN.
@@ -14,13 +14,24 @@ const SCOREBOARD =
 const TTL_MS = 10 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 
+type EspnStatus = {
+  period?: number;
+  displayClock?: string;
+  type?: {
+    state?: string;
+    completed?: boolean;
+    name?: string;
+    detail?: string;
+  };
+};
+
 type EspnEvent = {
   id?: string;
   date?: string;
   season?: { year?: number; slug?: string };
-  status?: { type?: { state?: string; completed?: boolean } };
+  status?: EspnStatus;
   competitions?: Array<{
-    status?: { type?: { state?: string; completed?: boolean } };
+    status?: EspnStatus;
     competitors?: Array<{
       homeAway?: string;
       score?: string;
@@ -77,6 +88,33 @@ function parseScore(value: string | undefined): number | null {
   return Number.isFinite(score) ? score : null;
 }
 
+/**
+ * Minuto y fase del partido, tal cual los da ESPN. El reloj solo tiene sentido
+ * mientras se juega; en el descanso se queda en la fase.
+ */
+function liveInfo(event: EspnEvent): {
+  clock: string | null;
+  phase: LivePhase | null;
+} {
+  const status = event.competitions?.[0]?.status ?? event.status;
+  const name = status?.type?.name ?? "";
+  const period = status?.period ?? 0;
+  // `detail` suele ser el minuto ("67'"), pero a veces es texto ("2nd Half").
+  const detail = status?.type?.detail;
+  const clock =
+    (detail && /\d/.test(detail) ? detail : status?.displayClock) || null;
+
+  if (!status || status.type?.state !== "in") return { clock: null, phase: null };
+  if (name.includes("HALFTIME")) return { clock: null, phase: "Descanso" };
+  if (name.includes("SHOOTOUT") || name.includes("PENALT")) {
+    return { clock, phase: "Penaltis" };
+  }
+  if (period >= 3) return { clock, phase: "Prórroga" };
+  if (period === 1) return { clock, phase: "1T" };
+  if (period === 2) return { clock, phase: "2T" };
+  return { clock, phase: null };
+}
+
 const STAGES: Stage[] = [
   "league-phase",
   "knockout-round-playoffs",
@@ -96,6 +134,7 @@ function toFixture(event: EspnEvent): Fixture | null {
 
   const status = mapStatus(event);
   const hasScore = status !== "scheduled";
+  const live = liveInfo(event);
 
   return {
     id: `espn-${event.id}`,
@@ -113,6 +152,8 @@ function toFixture(event: EspnEvent): Fixture | null {
     status,
     homeScore: hasScore ? parseScore(home.score) : null,
     awayScore: hasScore ? parseScore(away.score) : null,
+    liveClock: live.clock,
+    livePhase: live.phase,
   };
 }
 

@@ -4,10 +4,11 @@ import type { Metadata } from "next";
 import { getCurrentPlayer, readIdentity, readPendingIdentity } from "@/lib/auth";
 import { getFixtures, getGroupBySlug, getPlayers, getPredictions, getSyncMeta } from "@/lib/db";
 import { formatKickoff, formatRelative } from "@/lib/format";
-import { buildStandings, pointsFor } from "@/lib/scoring";
+import { buildEvolution, buildStandings, pointsFor } from "@/lib/scoring";
 import { ensureFresh, hasLiveWindow } from "@/lib/sync";
 import { isGoogleEnabled } from "@/lib/google";
 import type { Stage, Standing } from "@/lib/types";
+import { EvolutionChart } from "@/components/evolution-chart";
 import { JoinCard } from "@/components/join-card";
 import { LiveRefresh } from "@/components/live-refresh";
 import { PredictionCard, type FixtureView } from "@/components/prediction-card";
@@ -92,6 +93,8 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
       status: fixture.status,
       homeScore: fixture.homeScore,
       awayScore: fixture.awayScore,
+      liveClock: fixture.liveClock,
+      livePhase: fixture.livePhase,
       prediction: prediction ? { home: prediction.home, away: prediction.away } : null,
       points: prediction ? pointsFor(prediction, fixture) : null,
     };
@@ -112,6 +115,10 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
 
   const predicted = current.filter((v) => v.prediction).length;
   const standings = buildStandings(players, predictions, fixtures);
+  const evolution = buildEvolution(players, predictions, fixtures);
+  const evolutionLabels = evolution.matchdays.map(
+    (matchday) => tabLabels.get(matchday) ?? `J${matchday}`,
+  );
   const myPosition = standings.findIndex((row) => row.playerId === me.id) + 1;
 
   return (
@@ -248,6 +255,20 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
           ))}
         </div>
       </section>
+
+      {evolution.matchdays.length > 0 ? (
+        <section className="mt-9">
+          <div className="flex items-baseline justify-between border-b border-ink/20 pb-2">
+            <h2 className="font-display text-[19px]">Evolución</h2>
+            <span className="eyebrow">Puntos acumulados</span>
+          </div>
+          <EvolutionChart
+            evolution={evolution}
+            labels={evolutionLabels}
+            meId={me.id}
+          />
+        </section>
+      ) : null}
 
       <footer className="mt-8 flex flex-wrap items-baseline justify-between gap-2 border-t border-rule pt-3">
         <Link

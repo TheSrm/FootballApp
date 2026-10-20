@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "db:reset": "node scripts/reset-db.mjs"
+    "db:reset": "node scripts/reset-db.mjs",
+    "predictions:load": "node scripts/load-predictions.mjs"
   },
   "dependencies": {
     "next": "16.4.2",

@@ -4,6 +4,7 @@ import type {
   DataSource,
   Fixture,
   Group,
+  LivePhase,
   MatchStatus,
   Player,
   Prediction,
@@ -160,6 +161,8 @@ type FixtureRow = {
   status: MatchStatus;
   home_score: number | null;
   away_score: number | null;
+  live_clock: string | null;
+  live_phase: LivePhase | null;
 };
 
 type PredictionRow = {
@@ -218,6 +221,8 @@ function toFixture(row: FixtureRow): Fixture {
     status: row.status,
     homeScore: row.home_score,
     awayScore: row.away_score,
+    liveClock: row.live_clock,
+    livePhase: row.live_phase,
   };
 }
 
@@ -683,7 +688,7 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
 
   const values: unknown[] = [];
   const tuples = fixtures.map((fixture, index) => {
-    const base = index * 13;
+    const base = index * 15;
     const param = (offset: number) => `$${base + offset}`;
     values.push(
       fixture.id,
@@ -699,15 +704,18 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
       fixture.status,
       fixture.homeScore,
       fixture.awayScore,
+      fixture.liveClock,
+      fixture.livePhase,
     );
-    return `(${Array.from({ length: 13 }, (_, i) => param(i + 1)).join(", ")})`;
+    return `(${Array.from({ length: 15 }, (_, i) => param(i + 1)).join(", ")})`;
   });
 
   await client.query(
     `insert into fixtures (
        id, matchday, stage, home, away,
        home_abbr, away_abbr, home_logo, away_logo,
-       kickoff, status, home_score, away_score
+       kickoff, status, home_score, away_score,
+       live_clock, live_phase
      ) values ${tuples.join(", ")}
      on conflict (id) do update set
        matchday = excluded.matchday,
@@ -722,6 +730,8 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
        status = excluded.status,
        home_score = excluded.home_score,
        away_score = excluded.away_score,
+       live_clock = excluded.live_clock,
+       live_phase = excluded.live_phase,
        updated_at = now()`,
     values,
   );

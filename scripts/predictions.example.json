@@ -1,0 +1,17 @@
+{
+  "group": "E62ED",
+  "matchdays": [
+    {
+      "matchday": 2,
+      "matches": [
+        {
+          "fixture": "Real Madrid - Bayern",
+          "scores": {
+            "Sergio": "2-1",
+            "Inés": "1-1"
+          }
+        }
+      ]
+    }
+  ]
+}

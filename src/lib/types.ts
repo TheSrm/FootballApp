@@ -55,6 +55,9 @@ export type Session = {
   expiresAt: string;
 };
 
+/** Fase en la que está un partido en juego (según ESPN). */
+export type LivePhase = "1T" | "Descanso" | "2T" | "Prórroga" | "Penaltis";
+
 export type Fixture = {
   id: string;
   /** Número de jornada/tanda dentro de la fase (1..8 en la fase liga). */
@@ -71,6 +74,9 @@ export type Fixture = {
   status: MatchStatus;
   homeScore: number | null;
   awayScore: number | null;
+  /** Minuto en juego tal cual lo da ESPN ("67'", "90'+1'"); null si no juega. */
+  liveClock: string | null;
+  livePhase: LivePhase | null;
 };
 
 export type Prediction = {

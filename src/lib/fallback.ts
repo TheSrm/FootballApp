@@ -30,6 +30,8 @@ function fixture(
     status,
     homeScore: score?.[0] ?? null,
     awayScore: score?.[1] ?? null,
+    liveClock: null,
+    livePhase: null,
   };
 }
 

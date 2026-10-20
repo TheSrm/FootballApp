@@ -19,6 +19,9 @@ export type FixtureView = {
   status: "scheduled" | "live" | "finished";
   homeScore: number | null;
   awayScore: number | null;
+  /** Minuto de ESPN ("67'", "90'+1'") y fase ("1T", "Descanso"...). */
+  liveClock: string | null;
+  livePhase: "1T" | "Descanso" | "2T" | "Prórroga" | "Penaltis" | null;
   prediction: { home: number; away: number } | null;
   points: number | null;
 };
@@ -211,6 +214,13 @@ export function PredictionCard({ fixture }: { fixture: FixtureView }) {
         ? `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
         : "Sin pronóstico";
 
+  const liveLabel =
+    fixture.livePhase === "Descanso"
+      ? "Descanso"
+      : ["En juego", fixture.livePhase, fixture.liveClock]
+          .filter(Boolean)
+          .join(" · ");
+
   return (
     <article className="py-3">
       <header className="flex items-center justify-between gap-2">
@@ -218,7 +228,7 @@ export function PredictionCard({ fixture }: { fixture: FixtureView }) {
         {fixture.status === "live" || (started && !finished) ? (
           <span className="eyebrow flex items-center gap-1.5 text-signal">
             <span className="size-1.5 animate-pulse bg-signal" />
-            En juego
+            {liveLabel}
           </span>
         ) : finished ? (
           <span className="eyebrow">Final</span>

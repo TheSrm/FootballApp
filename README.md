@@ -26,6 +26,10 @@ descarga el calendario real de la Champions en el primer arranque.
   una eliges en `/porras` (la portada recuerda con qué cuenta entraste).
 - **Cierre por partido**: los pronósticos se bloquean en el kickoff de cada
   partido, no al empezar la jornada. Se valida en el servidor.
+- **En directo**: mientras se juega, la ficha muestra el minuto y la fase que
+  publica ESPN (`1T`, `Descanso`, `2T`, prórroga o penaltis).
+- **Evolución**: gráfica de puntos acumulados jornada a jornada, con una línea
+  por jugador y el total de cada uno.
 - **Puntuación**: 3 pts marcador exacto, 1 pt acertar el ganador (o el empate),
   0 el resto. Desempate por exactos y luego por aciertos.
 - **Zona horaria**: todo se guarda en UTC y se muestra en `Europe/Madrid`
@@ -89,6 +93,45 @@ src/
 data/db.json                    base de datos local (gitignored)
 ```
 
+## Pronósticos atrasados
+
+Si una jornada se apuntó en papel antes de que la app estuviera lista, se puede
+cargar después. El script solo admite partidos ya terminados, se salta el cierre
+del kickoff y no toca los resultados: los puntos se recalculan solos con el
+marcador real de ESPN.
+
+1. Copia `scripts/predictions.example.json` y rellena los marcadores:
+
+   ```json
+   {
+     "group": "E62ED",
+     "matches": [
+       {
+         "fixture": "Real Madrid - Bayern",
+         "scores": { "Sergio": "2-1", "Inés": "1-1" }
+       }
+     ]
+   }
+   ```
+
+2. Primero en seco, luego de verdad:
+
+   ```bash
+   npm run predictions:load -- predictions.json --dry-run
+   npm run predictions:load -- predictions.json
+   ```
+
+- `group` es el slug del enlace; también vale `--group E62ED`.
+- `fixture` va como «Local - Visitante», con el nombre completo o la abreviatura.
+  Si hay varios partidos entre los mismos equipos, añade `"matchday": 2`.
+- Los nombres de jugadores tienen que coincidir con los de la porra.
+- Por defecto no pisa un pronóstico que ya exista; usa `--overwrite` si quieres
+  reemplazarlo.
+- Se puede agrupar por jornadas con `"matchdays": [{ "matchday": 2, "matches":
+  [...] }]`.
+- Lee `DATABASE_URL` de `.env.local`, así que en este repo escribe en la base de
+  producción. El script imprime el destino antes de tocar nada.
+
 ## Producción
 
 `npm run build && npm start`, o Vercel.
@@ -134,17 +177,16 @@ apunta a localhost.
 ## Comandos
 
 ```bash
-npm run dev         # desarrollo
-npm run build       # build de producción
-npm run lint        # eslint
-npm run typecheck   # tsc
-npm run db:reset    # borra grupos y pronósticos (JSON local o Postgres)
+npm run dev              # desarrollo
+npm run build            # build de producción
+npm run lint             # eslint
+npm run typecheck        # tsc
+npm run db:reset         # borra grupos y pronósticos (JSON local o Postgres)
+npm run predictions:load -- fichero.json   # pronósticos atrasados
 ```
 
 ## Ideas para la v2
 
-- Varios grupos por cuenta con selector.
 - Pronóstico de campeón y pichichi como bonus.
 - Ver los pronósticos del resto cuando el partido ya ha empezado.
 - Notificación push cuando falta 1 hora para el cierre.
-- Historial por jornadas y gráfica de evolución.

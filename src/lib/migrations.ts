@@ -270,4 +270,13 @@ export const MIGRATIONS: Migration[] = [
       end $$;
     `,
   },
+
+  {
+    // Minuto y fase en directo (1T, descanso, 2T...) que publica ESPN.
+    version: "004_fixture_clock",
+    sql: `
+      alter table fixtures add column if not exists live_clock text;
+      alter table fixtures add column if not exists live_phase text;
+    `,
+  },
 ];

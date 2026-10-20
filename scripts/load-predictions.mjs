@@ -1,0 +1,576 @@
+// Carga pronósticos de partidos ya jugados (por ejemplo, una jornada que se
+// apuntó en papel antes de que la app estuviera lista).
+//
+//   npm run predictions:load -- predictions.json
+//   npm run predictions:load -- predictions.json --dry-run
+//
+// Con DATABASE_URL definida escribe en Postgres; si no, en data/db.json.
+// No toca resultados ni puntos: los puntos se recalculan solos con el
+// marcador real de ESPN.
+import { promises as fs } from "node:fs";
+import path from "node:path";
+
+const { positional, flags, values } = parseArgs(process.argv.slice(2));
+const file = positional[0];
+const dryRun = flags.has("--dry-run");
+const overwrite = flags.has("--overwrite");
+const allowUnfinished = flags.has("--allow-unfinished");
+const groupArg = values.group;
+
+if (!file) {
+  console.error(
+    [
+      "Uso: npm run predictions:load -- <fichero.json> [opciones]",
+      "",
+      "Opciones:",
+      "  --dry-run           enseña lo que haría, sin escribir nada",
+      "  --overwrite         reemplaza pronósticos que ya existían",
+      "  --allow-unfinished   permite partidos aún no terminados",
+      "  --group <slug>       fuerza la porra (si el JSON no la trae)",
+    ].join("\n"),
+  );
+  process.exit(1);
+}
+
+function parseArgs(argv) {
+  const flags = new Set();
+  const values = {};
+  const positional = [];
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--group") {
+      values.group = argv[index + 1];
+      index += 1;
+    } else if (arg.startsWith("--")) {
+      flags.add(arg);
+    } else {
+      positional.push(arg);
+    }
+  }
+
+  return { flags, values, positional };
+}
+
+function normalize(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function parseScore(value) {
+  if (Array.isArray(value) && value.length === 2) {
+    const [home, away] = value.map(Number);
+    return validScore(home, away) ? [home, away] : null;
+  }
+  if (typeof value === "string") {
+    const match = value.trim().match(/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/);
+    if (!match) return null;
+    const home = Number(match[1]);
+    const away = Number(match[2]);
+    return validScore(home, away) ? [home, away] : null;
+  }
+  return null;
+}
+
+function validScore(home, away) {
+  return (
+    Number.isInteger(home) &&
+    Number.isInteger(away) &&
+    home >= 0 &&
+    home <= 20 &&
+    away >= 0 &&
+    away <= 20
+  );
+}
+
+function splitFixture(text) {
+  const parts = String(text ?? "").split(/\s+(?:-|–|—|vs\.?|v)\s+/i);
+  return parts.length === 2 ? parts.map((part) => part.trim()) : null;
+}
+
+function teamMatches(fixture, side, wanted) {
+  const needle = normalize(wanted);
+  if (needle.length < 2) return false;
+  const names = side === "home"
+    ? [fixture.home, fixture.homeAbbr]
+    : [fixture.away, fixture.awayAbbr];
+  return names.filter(Boolean).some((name) => {
+    const haystack = normalize(name);
+    return (
+      haystack.length >= 2 &&
+      (haystack === needle || haystack.includes(needle) || needle.includes(haystack))
+    );
+  });
+}
+
+function resolveFixture(fixtures, wanted, home, away, matchday) {
+  const pool = matchday ? fixtures.filter((f) => f.matchday === matchday) : fixtures;
+  const direct = pool.filter(
+    (fixture) =>
+      teamMatches(fixture, "home", home) && teamMatches(fixture, "away", away),
+  );
+  if (direct.length === 1) return { fixture: direct[0] };
+  if (direct.length > 1) {
+    return { error: `${wanted}: hay varios partidos que encajan. Añade "matchday".\n${describe(direct)}` };
+  }
+
+  const reversed = pool.filter(
+    (fixture) =>
+      teamMatches(fixture, "home", away) && teamMatches(fixture, "away", home),
+  );
+  if (reversed.length === 1) {
+    return {
+      error: `${wanted}: el partido existe pero con los equipos al revés (${reversed[0].home} - ${reversed[0].away}). Escribe el local primero.`,
+    };
+  }
+
+  return {
+    error: `${wanted}: no encuentro ese partido. Revisa los nombres o añade "matchday".\n${describe(pool.slice(0, 8))}`,
+  };
+}
+
+function describe(fixtures) {
+  return fixtures
+    .map(
+      (fixture) =>
+        `  · J${fixture.matchday} ${fixture.home} - ${fixture.away} ` +
+        `(${formatDate(fixture.kickoff)}, ${fixture.id})`,
+    )
+    .join("\n");
+}
+
+function formatDate(iso) {
+  return new Intl.DateTimeFormat("es-ES", {
+    day: "2-digit",
+    month: "short",
+    year: "2-digit",
+    timeZone: "Europe/Madrid",
+  }).format(new Date(iso));
+}
+
+async function loadDatabaseUrl() {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  try {
+    const raw = await fs.readFile(path.join(process.cwd(), ".env.local"), "utf8");
+    const match = raw.match(/^\s*DATABASE_URL\s*=\s*(.+)$/m);
+    return match ? match[1].trim().replace(/^["']|["']$/g, "") : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readInput() {
+  let raw;
+  try {
+    raw = (await fs.readFile(path.resolve(file), "utf8")).replace(/^\uFEFF/, "");
+  } catch {
+    throw new Error(`No encuentro el fichero ${file}.`);
+  }
+
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`El JSON no es válido: ${error.message}`);
+  }
+
+  const group = groupArg ?? (Array.isArray(data) ? null : data.group);
+  if (!group) {
+    throw new Error('Falta la porra: añade "group" al JSON o pasa --group <slug>.');
+  }
+
+  let matches = [];
+  if (Array.isArray(data)) {
+    matches = data;
+  } else if (Array.isArray(data.matchdays)) {
+    matches = data.matchdays.flatMap((entry) =>
+      (entry.matches ?? []).map((match) => ({
+        matchday: entry.matchday ?? match.matchday,
+        ...match,
+      })),
+    );
+  } else if (Array.isArray(data.matches)) {
+    matches = data.matches;
+  }
+
+  if (matches.length === 0) {
+    throw new Error('El JSON no tiene partidos: usa "matches" o "matchdays".');
+  }
+
+  return { group, matches };
+}
+
+async function main() {
+  const { group: groupKey, matches } = await readInput();
+  const databaseUrl = await loadDatabaseUrl();
+
+  console.log(dryRun ? "Vista previa (no se escribe nada)" : "Cargando pronósticos");
+  console.log(`Destino: ${databaseUrl ? "Postgres" : "data/db.json"}\n`);
+
+  const result = databaseUrl
+    ? await loadPostgres(databaseUrl, groupKey, matches)
+    : await loadJson(groupKey, matches);
+
+  if (result.errors.length > 0) {
+    console.error("\nHay errores; no se ha escrito nada:\n");
+    for (const error of result.errors) console.error(`- ${error}\n`);
+    process.exit(1);
+  }
+
+  for (const line of result.lines) console.log(line);
+  console.log(
+    `\nResumen: ${result.created} nuevos, ${result.updated} actualizados, ` +
+      `${result.same} sin cambios, ${result.skipped} omitidos.`,
+  );
+  if (dryRun) console.log("Vista previa: vuelve a ejecutarlo sin --dry-run para guardar.");
+}
+
+function report(label, score, state) {
+  const mark = {
+    created: "nuevo",
+    updated: "actualizado",
+    same: "ya estaba",
+    skipped: "omitido",
+  }[state];
+  const suffix = state === "skipped" ? " (usa --overwrite)" : "";
+  return `  ${label}: ${score[0]}-${score[1]} · ${mark}${suffix}`;
+}
+
+async function loadPostgres(databaseUrl, groupKey, matches) {
+  const { Client } = await import("pg");
+  const client = new Client({ connectionString: databaseUrl });
+  await client.connect();
+
+  const errors = [];
+  const lines = [];
+  const counters = { created: 0, updated: 0, same: 0, skipped: 0 };
+
+  try {
+    const groupResult = await client.query(
+      `select id, name, slug from groups
+       where slug = $1 or lower(name) = lower($1)`,
+      [groupKey],
+    );
+    if (groupResult.rowCount === 0) throw new Error(`No existe la porra "${groupKey}".`);
+    if (groupResult.rowCount > 1) {
+      throw new Error(
+        `Hay varias porras que se llaman "${groupKey}"; usa el slug del enlace.`,
+      );
+    }
+    const group = groupResult.rows[0];
+    console.log(`Porra: ${group.name} (${group.slug})\n`);
+
+    const memberships = await client.query(
+      "select id, name from memberships where group_id = $1",
+      [group.id],
+    );
+    const membersByName = new Map(
+      memberships.rows.map((row) => [normalize(row.name), row]),
+    );
+
+    const fixturesResult = await client.query(
+      `select id, matchday, home, away, home_abbr, away_abbr,
+              kickoff::text as kickoff, status
+       from fixtures order by kickoff asc`,
+    );
+    const fixtures = fixturesResult.rows.map((row) => ({
+      ...row,
+      matchday: Number(row.matchday),
+      kickoff: new Date(row.kickoff).toISOString(),
+    }));
+
+    const existing = new Map();
+    if (memberships.rowCount > 0) {
+      const predictions = await client.query(
+        `select membership_id, fixture_id, home_goals, away_goals
+         from predictions
+         where membership_id = any($1::uuid[])`,
+        [memberships.rows.map((row) => row.id)],
+      );
+      for (const row of predictions.rows) {
+        existing.set(`${row.membership_id}|${row.fixture_id}`, {
+          home: Number(row.home_goals),
+          away: Number(row.away_goals),
+        });
+      }
+    }
+
+    const resolved = [];
+
+    for (const entry of matches) {
+      if (!entry || typeof entry !== "object" || !entry.fixture || !entry.scores) {
+        errors.push('Cada partido necesita "fixture" y "scores".');
+        continue;
+      }
+
+      const parts = splitFixture(entry.fixture);
+      if (!parts) {
+        errors.push(`${entry.fixture}: usa el formato "Local - Visitante".`);
+        continue;
+      }
+
+      const matchday = entry.matchday ? Number(entry.matchday) : null;
+      const found = resolveFixture(fixtures, entry.fixture, parts[0], parts[1], matchday);
+      if (found.error) {
+        errors.push(found.error);
+        continue;
+      }
+
+      const fixture = found.fixture;
+      if (fixture.status !== "finished" && !allowUnfinished) {
+        errors.push(
+          `${fixture.home} - ${fixture.away}: todavía no ha terminado (${fixture.status}). ` +
+            "Solo se cargan partidos jugados; usa --allow-unfinished si es consciente.",
+        );
+        continue;
+      }
+
+      lines.push(
+        `J${fixture.matchday} · ${fixture.home} - ${fixture.away} · ${formatDate(fixture.kickoff)}`,
+      );
+
+      for (const [playerName, rawScore] of Object.entries(entry.scores)) {
+        const membership = membersByName.get(normalize(playerName));
+        if (!membership) {
+          errors.push(
+            `${fixture.home} - ${fixture.away}: no existe "${playerName}" en esta porra. ` +
+              `Jugadores: ${memberships.rows.map((row) => row.name).join(", ") || "(ninguno)"}.`,
+          );
+          continue;
+        }
+
+        const score = parseScore(rawScore);
+        if (!score) {
+          errors.push(
+            `${playerName} en ${fixture.home} - ${fixture.away}: marcador no válido ` +
+              `(${JSON.stringify(rawScore)}). Usa "2-1".`,
+          );
+          continue;
+        }
+
+        const duplicate = resolved.some(
+          (item) => item.membership.id === membership.id && item.fixture.id === fixture.id,
+        );
+        if (duplicate) {
+          errors.push(
+            `${playerName} en ${fixture.home} - ${fixture.away}: aparece dos veces en el fichero.`,
+          );
+          continue;
+        }
+
+        resolved.push({ fixture, membership, score });
+      }
+    }
+
+    if (errors.length === 0) {
+      await client.query("begin");
+      try {
+        for (const { fixture, membership, score } of resolved) {
+          const key = `${membership.id}|${fixture.id}`;
+          const before = existing.get(key);
+          let state;
+
+          if (before && before.home === score[0] && before.away === score[1]) {
+            state = "same";
+          } else if (before && !overwrite) {
+            state = "skipped";
+          } else if (before) {
+            state = "updated";
+          } else {
+            state = "created";
+          }
+
+          lines.push(report(membership.name, score, state));
+          counters[state] += 1;
+
+          if (dryRun || state === "same" || state === "skipped") continue;
+
+          await client.query(
+            `insert into predictions (membership_id, fixture_id, home_goals, away_goals)
+             values ($1, $2, $3, $4)
+             on conflict (membership_id, fixture_id) do update set
+               home_goals = excluded.home_goals,
+               away_goals = excluded.away_goals,
+               updated_at = now()`,
+            [membership.id, fixture.id, score[0], score[1]],
+          );
+        }
+
+        if (dryRun) {
+          await client.query("rollback");
+        } else {
+          await client.query("commit");
+        }
+      } catch (error) {
+        await client.query("rollback");
+        throw error;
+      }
+    }
+
+    return { errors, lines, ...counters };
+  } finally {
+    await client.end();
+  }
+}
+
+async function loadJson(groupKey, matches) {
+  const filePath =
+    process.env.PORRA_DB_PATH ?? path.join(process.cwd(), "data", "db.json");
+
+  let db;
+  try {
+    db = JSON.parse(
+      (await fs.readFile(filePath, "utf8")).replace(/^\uFEFF/, ""),
+    );
+  } catch (error) {
+    throw new Error(
+      `No puedo leer ${filePath}: ${error.message}. La app lo crea al arrancar.`,
+    );
+  }
+
+  const groups = db.groups ?? [];
+  const group =
+    groups.find((candidate) => candidate.slug === groupKey) ??
+    groups.find((candidate) => normalize(candidate.name) === normalize(groupKey)) ??
+    groups.find((candidate) => candidate.code === groupKey);
+
+  if (!group) throw new Error(`No existe la porra "${groupKey}".`);
+
+  const memberships = (db.memberships ?? db.players ?? []).filter(
+    (member) => member.groupId === group.id,
+  );
+  const membersByName = new Map(
+    memberships.map((member) => [normalize(member.name), member]),
+  );
+  const fixtures = (db.fixtures ?? []).map((fixture) => ({
+    ...fixture,
+    matchday: Number(fixture.matchday),
+  }));
+
+  const errors = [];
+  const lines = [];
+  const counters = { created: 0, updated: 0, same: 0, skipped: 0 };
+  const now = new Date().toISOString();
+
+  console.log(`Porra: ${group.name} (${group.slug})\n`);
+
+  const resolved = [];
+
+  for (const entry of matches) {
+    if (!entry || typeof entry !== "object" || !entry.fixture || !entry.scores) {
+      errors.push('Cada partido necesita "fixture" y "scores".');
+      continue;
+    }
+
+    const parts = splitFixture(entry.fixture);
+    if (!parts) {
+      errors.push(`${entry.fixture}: usa el formato "Local - Visitante".`);
+      continue;
+    }
+
+    const matchday = entry.matchday ? Number(entry.matchday) : null;
+    const found = resolveFixture(fixtures, entry.fixture, parts[0], parts[1], matchday);
+    if (found.error) {
+      errors.push(found.error);
+      continue;
+    }
+
+    const fixture = found.fixture;
+    if (fixture.status !== "finished" && !allowUnfinished) {
+      errors.push(
+        `${fixture.home} - ${fixture.away}: todavía no ha terminado (${fixture.status}).`,
+      );
+      continue;
+    }
+
+    lines.push(
+      `J${fixture.matchday} · ${fixture.home} - ${fixture.away} · ${formatDate(fixture.kickoff)}`,
+    );
+
+    for (const [playerName, rawScore] of Object.entries(entry.scores)) {
+      const membership = membersByName.get(normalize(playerName));
+      if (!membership) {
+        errors.push(
+          `${fixture.home} - ${fixture.away}: no existe "${playerName}" en esta porra. ` +
+            `Jugadores: ${memberships.map((member) => member.name).join(", ") || "(ninguno)"}.`,
+        );
+        continue;
+      }
+
+      const score = parseScore(rawScore);
+      if (!score) {
+        errors.push(`${playerName}: marcador no válido (${JSON.stringify(rawScore)}).`);
+        continue;
+      }
+
+      const duplicate = resolved.some(
+        (item) => item.membership.id === membership.id && item.fixture.id === fixture.id,
+      );
+      if (duplicate) {
+        errors.push(
+          `${playerName} en ${fixture.home} - ${fixture.away}: aparece dos veces en el fichero.`,
+        );
+        continue;
+      }
+
+      resolved.push({ fixture, membership, score });
+    }
+  }
+
+  if (errors.length === 0) {
+    db.predictions ??= [];
+    for (const { fixture, membership, score } of resolved) {
+      const before = db.predictions.find(
+        (prediction) =>
+          prediction.fixtureId === fixture.id &&
+          (prediction.playerId ?? prediction.membershipId) === membership.id,
+      );
+
+      let state;
+      if (before && before.home === score[0] && before.away === score[1]) {
+        state = "same";
+      } else if (before && !overwrite) {
+        state = "skipped";
+      } else if (before) {
+        state = "updated";
+      } else {
+        state = "created";
+      }
+
+      lines.push(report(membership.name, score, state));
+      counters[state] += 1;
+
+      if (dryRun || state === "same" || state === "skipped") continue;
+
+      if (before) {
+        before.home = score[0];
+        before.away = score[1];
+        before.updatedAt = now;
+      } else {
+        db.predictions.push({
+          groupId: group.id,
+          playerId: membership.id,
+          fixtureId: fixture.id,
+          home: score[0],
+          away: score[1],
+          updatedAt: now,
+        });
+      }
+    }
+
+    if (!dryRun && (counters.created > 0 || counters.updated > 0)) {
+      await fs.writeFile(filePath, `${JSON.stringify(db, null, 2)}\n`, "utf8");
+    }
+  }
+
+  return { errors, lines, ...counters };
+}
+
+main().catch((error) => {
+  console.error(`\n${error.message}`);
+  process.exit(1);
+});

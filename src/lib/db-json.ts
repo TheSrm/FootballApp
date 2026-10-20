@@ -127,6 +127,12 @@ async function read(): Promise<Db> {
       const legacy = group as Group & { code?: string };
       return { ...group, slug: group.slug ?? legacy.code ?? "" };
     });
+    // Los partidos guardados antes del marcador en directo no traen reloj.
+    db.fixtures = (db.fixtures ?? []).map((fixture) => ({
+      ...fixture,
+      liveClock: fixture.liveClock ?? null,
+      livePhase: fixture.livePhase ?? null,
+    }));
     return db;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
