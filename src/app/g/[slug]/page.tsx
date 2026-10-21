@@ -13,6 +13,7 @@ import { EvolutionChart } from "@/components/evolution-chart";
 import { JoinCard } from "@/components/join-card";
 import { LiveRefresh } from "@/components/live-refresh";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { PlayerSelector } from "@/components/player-selector";
 import { PredictionCard, type FixtureView } from "@/components/prediction-card";
 import { RefreshButton } from "@/components/refresh-button";
 import { ShareButton } from "@/components/share-button";
@@ -21,7 +22,7 @@ import { leaveGroupAction } from "@/lib/actions";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ j?: string }>;
+  searchParams: Promise<{ j?: string; ver?: string }>;
 };
 
 const STAGE_NAMES: Record<string, string> = {
@@ -78,7 +79,7 @@ async function GroupContent({
   slug: string;
   group: { id: string; slug: string; name: string };
   me: { id: string; name: string; avatar: string | null; googleSub: string | null };
-  searchParams: Promise<{ j?: string }>;
+  searchParams: Promise<{ j?: string; ver?: string }>;
 }) {
   const identity = await readIdentity();
   const noSpoilers = await readNoSpoilers();
@@ -95,12 +96,17 @@ async function GroupContent({
     getSyncMeta(),
   ]);
 
-  const mine = new Map(
-    predictions.filter((p) => p.playerId === me.id).map((p) => [p.fixtureId, p]),
+  const viewedId = (await searchParams).ver ?? null;
+  const viewedPlayer = viewedId ? players.find((p) => p.id === viewedId) ?? null : null;
+  const isViewingOther = viewedPlayer !== null && viewedPlayer.id !== me.id;
+
+  const targetId = isViewingOther ? viewedPlayer!.id : me.id;
+  const targetPredictions = new Map(
+    predictions.filter((p) => p.playerId === targetId).map((p) => [p.fixtureId, p]),
   );
 
   const views: FixtureView[] = fixtures.map((fixture) => {
-    const prediction = mine.get(fixture.id) ?? null;
+    const prediction = targetPredictions.get(fixture.id) ?? null;
     return {
       id: fixture.id,
       matchday: fixture.matchday,
@@ -227,10 +233,20 @@ async function GroupContent({
 
       <section className="mt-6">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-[19px]">Tu jornada</h2>
+          <h2 className="font-display text-[19px]">
+            {isViewingOther ? `Pronósticos de ${viewedPlayer!.name}` : "Tu jornada"}
+          </h2>
           <span className="eyebrow">
             {predicted}/{current.length} pronosticados
           </span>
+        </div>
+
+        <div className="mt-2">
+          <PlayerSelector
+            players={players}
+            currentId={me.id}
+            viewedId={viewedId}
+          />
         </div>
 
         <nav className="-mx-5 mt-3 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -273,6 +289,7 @@ async function GroupContent({
                     : fixture
                 }
                 hideResult={hideResult}
+                readOnly={isViewingOther}
               />
             );
           })}

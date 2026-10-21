@@ -129,9 +129,11 @@ function PointsStamp({ points }: { points: number | null }) {
 export function PredictionCard({
   fixture,
   hideResult = false,
+  readOnly = false,
 }: {
   fixture: FixtureView;
   hideResult?: boolean;
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const started = useStarted(fixture.kickoff);
@@ -143,7 +145,7 @@ export function PredictionCard({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const editable = fixture.status === "scheduled" && !started;
+  const editable = !readOnly && fixture.status === "scheduled" && !started;
   const finished = fixture.status === "finished";
   const winner =
     !hideResult &&
@@ -210,7 +212,9 @@ export function PredictionCard({
 
   const hint = finished
     ? fixture.prediction
-      ? `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
+      ? readOnly
+        ? `${fixture.prediction.home}-${fixture.prediction.away}`
+        : `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
       : "Sin pronóstico"
     : editable
       ? isPending || state === "pending"
@@ -223,7 +227,9 @@ export function PredictionCard({
               ? `Tu pronóstico ${saved.home}-${saved.away}`
               : ""
       : fixture.prediction
-        ? `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
+        ? readOnly
+          ? `${fixture.prediction.home}-${fixture.prediction.away}`
+          : `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
         : "Sin pronóstico";
 
   const liveLabel =
