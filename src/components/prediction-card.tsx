@@ -213,7 +213,7 @@ export function PredictionCard({
   const hint = finished
     ? fixture.prediction
       ? readOnly
-        ? `${fixture.prediction.home}-${fixture.prediction.away}`
+        ? `Pronóstico: ${fixture.prediction.home}-${fixture.prediction.away}`
         : `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
       : "Sin pronóstico"
     : editable
@@ -228,7 +228,7 @@ export function PredictionCard({
               : ""
       : fixture.prediction
         ? readOnly
-          ? `${fixture.prediction.home}-${fixture.prediction.away}`
+          ? `Pronóstico: ${fixture.prediction.home}-${fixture.prediction.away}`
           : `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
         : "Sin pronóstico";
 

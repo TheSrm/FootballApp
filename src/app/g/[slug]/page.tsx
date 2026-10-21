@@ -13,7 +13,6 @@ import { EvolutionChart } from "@/components/evolution-chart";
 import { JoinCard } from "@/components/join-card";
 import { LiveRefresh } from "@/components/live-refresh";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
-import { PlayerSelector } from "@/components/player-selector";
 import { PredictionCard, type FixtureView } from "@/components/prediction-card";
 import { RefreshButton } from "@/components/refresh-button";
 import { ShareButton } from "@/components/share-button";
@@ -241,13 +240,17 @@ async function GroupContent({
           </span>
         </div>
 
-        <div className="mt-2">
-          <PlayerSelector
-            players={players}
-            currentId={me.id}
-            viewedId={viewedId}
-          />
-        </div>
+        {isViewingOther ? (
+          <div className="mt-2">
+            <Link
+              href={`/g/${group.slug}?j=${selected}`}
+              scroll={false}
+              className="link-btn"
+            >
+              ← Volver a mis pronósticos
+            </Link>
+          </div>
+        ) : null}
 
         <nav className="-mx-5 mt-3 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {matchdays.map((md) => {
@@ -335,6 +338,9 @@ async function GroupContent({
                 row={row}
                 position={index + 1}
                 isMe={row.playerId === me.id}
+                isViewed={row.playerId === viewedId}
+                groupSlug={group.slug}
+                selected={selected}
               />
             ))}
           </div>
@@ -374,10 +380,16 @@ function StandingRow({
   row,
   position,
   isMe,
+  isViewed,
+  groupSlug,
+  selected,
 }: {
   row: Standing;
   position: number;
   isMe: boolean;
+  isViewed: boolean;
+  groupSlug: string;
+  selected: number;
 }) {
   return (
     <div
@@ -391,6 +403,16 @@ function StandingRow({
       <span className={`truncate text-[14px] ${isMe ? "font-bold" : "font-medium"}`}>
         {row.name}
         {isMe ? <span className="eyebrow ml-2 align-middle">tú</span> : null}
+        {isViewed ? <span className="eyebrow ml-2 align-middle text-signal">viendo</span> : null}
+        {!isMe ? (
+          <Link
+            href={`/g/${groupSlug}?j=${selected}&ver=${row.playerId}`}
+            scroll={false}
+            className="eyebrow ml-2 text-ink-faint underline decoration-rule decoration-1 underline-offset-2 transition hover:text-ink"
+          >
+            Ver
+          </Link>
+        ) : null}
       </span>
       <span className="flex items-baseline gap-2">
         <span className="hidden text-[10px] text-ink-faint sm:inline">
