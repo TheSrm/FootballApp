@@ -51,5 +51,9 @@ next-env.d.ts
 # base de datos local de la porra
 /data
 
+
+DEVELOPMENT_NOTES.md
+
+
 # copias de seguridad de la base de datos
 /backups
