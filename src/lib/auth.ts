@@ -160,7 +160,7 @@ export async function toggleNoSpoilers(): Promise<boolean> {
       maxAge: MAX_AGE,
     });
   } else {
-    store.delete(NO_SPOILERS_COOKIE);
+    store.delete({ name: NO_SPOILERS_COOKIE, path: "/" });
   }
   return next;
 }
