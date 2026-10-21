@@ -474,6 +474,52 @@ export async function applyFixtures(
   });
 }
 
+export async function savePushSubscription(
+  endpoint: string,
+  p256dh: string,
+  auth: string,
+  membershipId: string | null,
+): Promise<void> {
+  const db = await read();
+  (db as any).pushSubscriptions ??= [];
+  const existing = (db as any).pushSubscriptions.find((s: any) => s.endpoint === endpoint);
+  if (existing) {
+    existing.p256dh = p256dh;
+    existing.auth = auth;
+    existing.membershipId = membershipId;
+    existing.updatedAt = new Date().toISOString();
+  } else {
+    (db as any).pushSubscriptions.push({
+      endpoint,
+      p256dh,
+      auth,
+      membershipId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+  await write(db);
+}
+
+export async function deletePushSubscription(endpoint: string): Promise<void> {
+  const db = await read();
+  (db as any).pushSubscriptions = ((db as any).pushSubscriptions ?? []).filter(
+    (s: any) => s.endpoint !== endpoint,
+  );
+  await write(db);
+}
+
+export async function getPushSubscriptions(): Promise<
+  { endpoint: string; p256dh: string; auth: string }[]
+> {
+  const db = await read();
+  return ((db as any).pushSubscriptions ?? []).map((s: any) => ({
+    endpoint: s.endpoint,
+    p256dh: s.p256dh,
+    auth: s.auth,
+  }));
+}
+
 export async function upsertPrediction(input: {
   groupId: string;
   playerId: string;

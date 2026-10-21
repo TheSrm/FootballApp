@@ -618,6 +618,42 @@ export async function getFixtures(): Promise<Fixture[]> {
   return rows.map(toFixture);
 }
 
+export async function savePushSubscription(
+  endpoint: string,
+  p256dh: string,
+  auth: string,
+  membershipId: string | null,
+): Promise<void> {
+  await ensureSchema();
+  await query(
+    `insert into push_subscriptions (endpoint, p256dh, auth, membership_id, updated_at)
+     values ($1, $2, $3, $4, now())
+     on conflict (endpoint) do update set
+       p256dh = excluded.p256dh,
+       auth = excluded.auth,
+       membership_id = excluded.membership_id,
+       updated_at = now()`,
+    [endpoint, p256dh, auth, membershipId],
+  );
+}
+
+export async function deletePushSubscription(endpoint: string): Promise<void> {
+  await ensureSchema();
+  await query("delete from push_subscriptions where endpoint = $1", [endpoint]);
+}
+
+export async function getPushSubscriptions(): Promise<
+  { endpoint: string; p256dh: string; auth: string }[]
+> {
+  await ensureSchema();
+  const rows = await query<{
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+  }>("select endpoint, p256dh, auth from push_subscriptions");
+  return rows;
+}
+
 export async function getSyncMeta(): Promise<{
   lastSync: string | null;
   source: DataSource;

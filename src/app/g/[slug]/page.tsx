@@ -13,6 +13,7 @@ import { EvolutionChart } from "@/components/evolution-chart";
 import { JoinCard } from "@/components/join-card";
 import { LiveRefresh } from "@/components/live-refresh";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { NotificationToggle } from "@/components/notification-toggle";
 import { PredictionCard, type FixtureView } from "@/components/prediction-card";
 import { RefreshButton } from "@/components/refresh-button";
 import { ShareButton } from "@/components/share-button";
@@ -218,6 +219,7 @@ async function GroupContent({
               </Link>
             ) : null}
             <SpoilerToggle initial={noSpoilers} hiding={anyInProgressSelected} />
+            <NotificationToggle />
             <form action={leaveGroupAction}>
               <button
                 type="submit"

@@ -280,4 +280,21 @@ export const MIGRATIONS: Migration[] = [
       drop table if exists sync_runs;
     `,
   },
+  {
+    // Suscripciones push para notificaciones (recordatorio de pronósticos).
+    version: "006_push_subscriptions",
+    sql: `
+      create table if not exists push_subscriptions (
+        id uuid primary key default gen_random_uuid(),
+        endpoint text not null unique,
+        p256dh text not null,
+        auth text not null,
+        membership_id uuid references memberships(id) on delete cascade,
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now()
+      );
+      create index if not exists push_subscriptions_membership_idx
+        on push_subscriptions (membership_id);
+    `,
+  },
 ];

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SwRegister } from "@/components/sw-register";
 
 export const metadata: Metadata = {
   title: "La Porra · Champions",
@@ -21,7 +22,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es" className="h-full antialiased">
-      <body className="flex min-h-dvh flex-col">{children}</body>
+      <body className="flex min-h-dvh flex-col">
+      <SwRegister />
+      {children}
+    </body>
     </html>
   );
 }
