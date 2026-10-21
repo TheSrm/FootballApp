@@ -339,6 +339,7 @@ async function GroupContent({
                 position={index + 1}
                 isMe={row.playerId === me.id}
                 isViewed={row.playerId === viewedId}
+                isViewingOther={isViewingOther}
                 groupSlug={group.slug}
                 selected={selected}
               />
@@ -381,6 +382,7 @@ function StandingRow({
   position,
   isMe,
   isViewed,
+  isViewingOther,
   groupSlug,
   selected,
 }: {
@@ -388,6 +390,7 @@ function StandingRow({
   position: number;
   isMe: boolean;
   isViewed: boolean;
+  isViewingOther: boolean;
   groupSlug: string;
   selected: number;
 }) {
@@ -404,7 +407,7 @@ function StandingRow({
         {row.name}
         {isMe ? <span className="eyebrow ml-2 align-middle">tú</span> : null}
         {isViewed ? <span className="eyebrow ml-2 align-middle text-signal">viendo</span> : null}
-        {!isMe ? (
+        {!isMe && !isViewed && !isViewingOther ? (
           <Link
             href={`/g/${groupSlug}?j=${selected}&ver=${row.playerId}`}
             scroll={false}
