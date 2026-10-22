@@ -439,7 +439,7 @@ async function GroupContent({
         </section>
       ) : null}
 
-      {me.id === group.ownerId && !retroMode ? (
+      {!retroMode ? (
         <div className="mt-6">
           <Link
             href={`/g/${group.slug}?comp=${selectedComp}&modo=retro`}
