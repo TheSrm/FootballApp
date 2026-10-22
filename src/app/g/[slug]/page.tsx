@@ -24,7 +24,7 @@ import { leaveGroupAction } from "@/lib/actions";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ j?: string; ver?: string; comp?: string }>;
+  searchParams: Promise<{ j?: string; ver?: string; comp?: string; modo?: string }>;
 };
 
 const STAGE_NAMES: Record<string, string> = {
@@ -82,7 +82,7 @@ async function GroupContent({
   slug: string;
   group: { id: string; slug: string; name: string; competitions: string[]; ownerId: string | null };
   me: { id: string; name: string; avatar: string | null; googleSub: string | null };
-  searchParams: Promise<{ j?: string; ver?: string; comp?: string }>;
+  searchParams: Promise<{ j?: string; ver?: string; comp?: string; modo?: string }>;
 }) {
   const identity = await readIdentity();
   const noSpoilers = await readNoSpoilers();
@@ -101,6 +101,7 @@ async function GroupContent({
 
   const params = await searchParams;
   const viewedId = params.ver ?? null;
+  const retroMode = params.modo === "retro" && me.id === group.ownerId;
   const viewedPlayer = viewedId ? players.find((p) => p.id === viewedId) ?? null : null;
   const isViewingOther = viewedPlayer !== null && viewedPlayer.id !== me.id;
 
@@ -252,12 +253,35 @@ async function GroupContent({
         </div>
       </header>
 
-      {!isAll ? (
+      {!isAll && !retroMode ? (
       <section className="mt-6">
+        {me.id === group.ownerId ? (
+          <div className="mb-3 flex gap-4">
+            <Link
+              href={`/g/${group.slug}?comp=${selectedComp}`}
+              scroll={false}
+              className={`text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
+                !retroMode ? "text-ink" : "text-ink-faint hover:text-ink-soft"
+              }`}
+            >
+              Normal
+            </Link>
+            <Link
+              href={`/g/${group.slug}?comp=${selectedComp}&modo=retro`}
+              scroll={false}
+              className={`text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
+                retroMode ? "text-ink" : "text-ink-faint hover:text-ink-soft"
+              }`}
+            >
+              Retroactivo
+            </Link>
+          </div>
+        ) : null}
+
         {group.competitions.length > 1 ? (
           <nav className="-mx-5 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Link
-              href={`/g/${group.slug}?comp=all`}
+              href={`/g/${group.slug}?comp=all${retroMode ? "&modo=retro" : ""}`}
               scroll={false}
               className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
                 isAll
@@ -315,7 +339,7 @@ async function GroupContent({
               return (
                 <Link
                   key={md}
-                  href={`/g/${group.slug}?j=${md}&comp=${selectedComp}`}
+                  href={`/g/${group.slug}?j=${md}&comp=${selectedComp}${retroMode ? "&modo=retro" : ""}`}
                   scroll={false}
                   className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
                     active
