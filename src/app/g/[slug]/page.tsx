@@ -255,29 +255,6 @@ async function GroupContent({
 
       {!isAll && !retroMode ? (
       <section className="mt-6">
-        {me.id === group.ownerId ? (
-          <div className="mb-3 flex gap-4">
-            <Link
-              href={`/g/${group.slug}?comp=${selectedComp}`}
-              scroll={false}
-              className={`text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
-                !retroMode ? "text-ink" : "text-ink-faint hover:text-ink-soft"
-              }`}
-            >
-              Normal
-            </Link>
-            <Link
-              href={`/g/${group.slug}?comp=${selectedComp}&modo=retro`}
-              scroll={false}
-              className={`text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
-                retroMode ? "text-ink" : "text-ink-faint hover:text-ink-soft"
-              }`}
-            >
-              Retroactivo
-            </Link>
-          </div>
-        ) : null}
-
         {group.competitions.length > 1 ? (
           <nav className="-mx-5 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Link
@@ -460,6 +437,30 @@ async function GroupContent({
             meId={me.id}
           />
         </section>
+      ) : null}
+
+      {me.id === group.ownerId && !retroMode ? (
+        <div className="mt-6">
+          <Link
+            href={`/g/${group.slug}?comp=${selectedComp}&modo=retro`}
+            scroll={false}
+            className="btn-plain"
+          >
+            Cargar pronóstico retroactivo
+          </Link>
+        </div>
+      ) : null}
+
+      {retroMode ? (
+        <div className="mt-6">
+          <Link
+            href={`/g/${group.slug}?comp=${selectedComp}`}
+            scroll={false}
+            className="link-btn"
+          >
+            ← Volver a la vista normal
+          </Link>
+        </div>
       ) : null}
 
       <footer className="mt-8 flex flex-wrap items-baseline justify-between gap-2 border-t border-rule pt-3">
