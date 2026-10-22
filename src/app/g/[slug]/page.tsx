@@ -101,7 +101,7 @@ async function GroupContent({
 
   const params = await searchParams;
   const viewedId = params.ver ?? null;
-  const retroMode = params.modo === "retro" && me.id === group.ownerId;
+  const retroMode = params.modo === "retro";
   const viewedPlayer = viewedId ? players.find((p) => p.id === viewedId) ?? null : null;
   const isViewingOther = viewedPlayer !== null && viewedPlayer.id !== me.id;
 
@@ -411,7 +411,8 @@ async function GroupContent({
         )}
       </section>
 
-      <RetroactivePanel
+      {retroMode ? (
+        <RetroactivePanel
           players={players}
           matches={competitionFixtures
             .filter((f) => f.status === "finished")
@@ -424,6 +425,7 @@ async function GroupContent({
               hasPrediction: false,
             }))}
         />
+      ) : null}
 
       {!hideStandings && evolution.matchdays.length > 0 ? (
         <section className="mt-9">
