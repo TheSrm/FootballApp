@@ -56,7 +56,7 @@ export function RetroactivePanel({
     <section className="mt-9 border-t-2 border-ink pt-5">
       <h2 className="font-display text-[19px]">Cargar pronóstico retroactivo</h2>
       <p className="mt-1 text-[12px] text-ink-soft">
-        Solo visible para el creador del grupo. Partidos terminados.
+        Introduce pronósticos de partidos ya terminados.
       </p>
       <div className="mt-3">
         <label className="flex items-baseline gap-2 text-[12px] text-ink-soft">
