@@ -18,6 +18,7 @@ function fixture(
 ): Fixture {
   return {
     id,
+    competition: "uefa.champions",
     matchday,
     stage: "league-phase",
     home,

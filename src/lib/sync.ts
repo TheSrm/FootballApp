@@ -1,18 +1,20 @@
 import { applyFixtures, getSyncMeta } from "./db";
 import type { Fixture, LivePhase, MatchStatus, Stage } from "./types";
+import { COMPETITIONS } from "./competitions";
 
 /**
- * Datos reales de la Champions desde el endpoint público de ESPN.
- * No necesita API key ni cuenta: devuelve el calendario completo de la
- * temporada, horarios en UTC, estado (programado / en juego / final) y marcador.
+ * Datos reales desde ESPN para múltiples competiciones (Champions, La Liga,
+ * Hypermotion). No necesita API key ni cuenta.
  *
  * Se consulta como mucho cada 10 minutos (ensureFresh), más un botón manual
  * y el endpoint /api/sync para un cron.
  */
-const SCOREBOARD =
-  "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard";
 const TTL_MS = 10 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
+
+function scoreboardUrl(code: string): string {
+  return `https://site.api.espn.com/apis/site/v2/sports/soccer/${code}/scoreboard`;
+}
 
 type EspnStatus = {
   period?: number;
@@ -53,12 +55,11 @@ function seasonYear(now = new Date()): number {
   const fromEnv = Number(process.env.FOOTBALL_SEASON);
   if (Number.isInteger(fromEnv) && fromEnv > 2000) return fromEnv;
   const year = now.getUTCFullYear();
-  // La temporada empieza en julio: antes de esa fecha seguimos en la anterior.
   return now.getUTCMonth() >= 6 ? year : year - 1;
 }
 
-async function fetchYear(year: number): Promise<EspnEvent[]> {
-  const url = `${SCOREBOARD}?dates=${year}&limit=500`;
+async function fetchYear(code: string, year: number): Promise<EspnEvent[]> {
+  const url = `${scoreboardUrl(code)}?dates=${year}&limit=500`;
   const response = await fetch(url, {
     headers: {
       Accept: "application/json",
@@ -68,7 +69,7 @@ async function fetchYear(year: number): Promise<EspnEvent[]> {
     cache: "no-store",
     signal: AbortSignal.timeout(9000),
   });
-  if (!response.ok) throw new Error(`ESPN respondió ${response.status}`);
+  if (!response.ok) throw new Error(`ESPN respondió ${response.status} para ${code}`);
   const payload = (await response.json()) as { events?: EspnEvent[] };
   return payload.events ?? [];
 }
@@ -88,10 +89,6 @@ function parseScore(value: string | undefined): number | null {
   return Number.isFinite(score) ? score : null;
 }
 
-/**
- * Minuto y fase del partido, tal cual los da ESPN. El reloj solo tiene sentido
- * mientras se juega; en el descanso se queda en la fase.
- */
 function liveInfo(event: EspnEvent): {
   clock: string | null;
   phase: LivePhase | null;
@@ -99,7 +96,6 @@ function liveInfo(event: EspnEvent): {
   const status = event.competitions?.[0]?.status ?? event.status;
   const name = status?.type?.name ?? "";
   const period = status?.period ?? 0;
-  // `detail` suele ser el minuto ("67'"), pero a veces es texto ("2nd Half").
   const detail = status?.type?.detail;
   const clock =
     (detail && /\d/.test(detail) ? detail : status?.displayClock) || null;
@@ -124,10 +120,10 @@ const STAGES: Stage[] = [
   "final",
 ];
 
-function toFixture(event: EspnEvent): Fixture | null {
-  const competition = event.competitions?.[0];
-  const home = competition?.competitors?.find((c) => c.homeAway === "home");
-  const away = competition?.competitors?.find((c) => c.homeAway === "away");
+function toFixture(event: EspnEvent, competition: string): Fixture | null {
+  const comp = event.competitions?.[0];
+  const home = comp?.competitors?.find((c) => c.homeAway === "home");
+  const away = comp?.competitors?.find((c) => c.homeAway === "away");
   if (!event.id || !event.date || !home?.team?.displayName || !away?.team?.displayName) {
     return null;
   }
@@ -137,8 +133,9 @@ function toFixture(event: EspnEvent): Fixture | null {
   const live = liveInfo(event);
 
   return {
-    id: `espn-${event.id}`,
-    matchday: 0, // se asigna al agrupar en jornadas
+    id: `espn-${competition}-${event.id}`,
+    competition,
+    matchday: 0,
     stage: STAGES.includes(event.season?.slug as Stage)
       ? (event.season?.slug as Stage)
       : "league-phase",
@@ -157,10 +154,6 @@ function toFixture(event: EspnEvent): Fixture | null {
   };
 }
 
-/**
- * Agrupa los partidos en jornadas/tandas. Dentro de una fase, los partidos de
- * una misma jornada caen en días consecutivos; entre jornadas pasan 2-3 semanas.
- */
 function groupMatchdays(fixtures: Fixture[]): Fixture[] {
   const sorted = [...fixtures].sort(
     (a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff),
@@ -179,68 +172,57 @@ function groupMatchdays(fixtures: Fixture[]): Fixture[] {
   return sorted;
 }
 
+async function syncCompetition(code: string, year: number): Promise<Fixture[]> {
+  const [current, next] = await Promise.all([
+    fetchYear(code, year),
+    fetchYear(code, year + 1).catch(() => [] as EspnEvent[]),
+  ]);
+
+  const events = [...current, ...next].filter(
+    (event) => event.season?.year === year,
+  );
+  if (events.length === 0) return [];
+
+  return groupMatchdays(
+    events.map((e) => toFixture(e, code)).filter((f): f is Fixture => f !== null),
+  );
+}
+
 async function runSync(): Promise<SyncResult> {
   const year = seasonYear();
   try {
-    const [current, next] = await Promise.all([
-      fetchYear(year),
-      fetchYear(year + 1).catch(() => [] as EspnEvent[]),
-    ]);
+    const allFixtures: Fixture[] = [];
+    for (const comp of COMPETITIONS) {
+      const fixtures = await syncCompetition(comp.code, year).catch(() => [] as Fixture[]);
+      allFixtures.push(...fixtures);
+    }
 
-    const events = [...current, ...next].filter(
-      (event) => event.season?.year === year,
-    );
-    if (events.length === 0) {
+    if (allFixtures.length === 0) {
       return { ok: false, error: `ESPN no devolvió partidos para la temporada ${year}/${year + 1}.` };
     }
 
-    const fixtures = groupMatchdays(
-      events.map(toFixture).filter((f): f is Fixture => f !== null),
-    );
+    await applyFixtures(allFixtures, "espn");
 
-    await applyFixtures(fixtures, "espn");
-
+    const matchdays = new Set(allFixtures.map((f) => `${f.competition}-${f.matchday}`)).size;
     return {
       ok: true,
-      fixtures: fixtures.length,
-      matchdays: new Set(fixtures.map((f) => f.matchday)).size,
+      fixtures: allFixtures.length,
+      matchdays,
       updatedAt: new Date().toISOString(),
     };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Error desconocido al sincronizar.",
-    };
+    return { ok: false, error: error instanceof Error ? error.message : "Error desconocido" };
   }
 }
 
-let inFlight: Promise<SyncResult> | null = null;
-
-/** Fuerza una sincronización (comparte la petición si ya hay una en curso). */
-export function syncFixtures(): Promise<SyncResult> {
-  if (!inFlight) {
-    inFlight = runSync().finally(() => {
-      inFlight = null;
-    });
-  }
-  return inFlight;
-}
-
-/**
- * ¿Hay partidos en juego? Incluye los que acaban de empezar y ESPN todavía no
- * ha marcado como `live`, para no quedarnos con el 0-0 inicial.
- */
 export function hasLiveWindow(fixtures: Fixture[]): boolean {
   const now = Date.now();
   return fixtures.some((fixture) => {
-    if (fixture.status === "live") return true;
-    if (fixture.status === "finished") return false;
     const kickoff = Date.parse(fixture.kickoff);
-    return !Number.isNaN(kickoff) && kickoff <= now && now - kickoff < 3 * 60 * 60 * 1000;
+    return fixture.status === "live" || (fixture.status === "scheduled" && kickoff <= now + 15 * 60 * 1000);
   });
 }
 
-/** Sincroniza solo si los datos tienen más de 10 minutos. */
 export async function ensureFresh(maxAgeMs = TTL_MS): Promise<SyncResult> {
   const meta = await getSyncMeta();
   if (meta.lastSync && Date.now() - Date.parse(meta.lastSync) < maxAgeMs) {
@@ -252,5 +234,9 @@ export async function ensureFresh(maxAgeMs = TTL_MS): Promise<SyncResult> {
       skipped: true,
     };
   }
-  return syncFixtures();
+  return runSync();
+}
+
+export async function syncFixtures(): Promise<SyncResult> {
+  return runSync();
 }

@@ -45,6 +45,18 @@ export function LandingForms({ defaultName = "" }: { defaultName?: string }) {
           />
         </label>
         <ErrorLine state={state} />
+        <label className="flex flex-col gap-1.5">
+          <span className="eyebrow">Competición</span>
+          <select
+            name="competition"
+            defaultValue="uefa.champions"
+            className="field"
+          >
+            <option value="uefa.champions">Champions League</option>
+            <option value="esp.1">La Liga</option>
+            <option value="esp.2">La Liga Hypermotion</option>
+          </select>
+        </label>
         <button type="submit" disabled={pending} className="btn mt-1 w-full">
           {pending ? "Creando…" : "Crear grupo"}
         </button>

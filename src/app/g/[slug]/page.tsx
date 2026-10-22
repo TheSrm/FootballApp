@@ -8,6 +8,7 @@ import { formatKickoff, formatRelative } from "@/lib/format";
 import { buildEvolution, buildStandings, pointsFor } from "@/lib/scoring";
 import { ensureFresh, hasLiveWindow } from "@/lib/sync";
 import { isGoogleEnabled } from "@/lib/google";
+import { competitionName } from "@/lib/competitions";
 import type { Stage, Standing } from "@/lib/types";
 import { EvolutionChart } from "@/components/evolution-chart";
 import { JoinCard } from "@/components/join-card";
@@ -36,7 +37,8 @@ const STAGE_NAMES: Record<string, string> = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const group = await getGroupBySlug(slug);
-  return { title: group ? `${group.name} · La Porra` : "La Porra" };
+  if (!group) return { title: "La Porra" };
+  return { title: `${group.name} · ${competitionName(group.competition)} · La Porra` };
 }
 
 export default async function GroupPage({ params, searchParams }: PageProps) {
@@ -77,7 +79,7 @@ async function GroupContent({
   searchParams,
 }: {
   slug: string;
-  group: { id: string; slug: string; name: string };
+  group: { id: string; slug: string; name: string; competition: string };
   me: { id: string; name: string; avatar: string | null; googleSub: string | null };
   searchParams: Promise<{ j?: string; ver?: string }>;
 }) {
@@ -86,7 +88,7 @@ async function GroupContent({
 
   // Datos reales: sincronizamos en background sin bloquear el render.
   const before = await getFixtures();
-  const live = hasLiveWindow(before);
+  const live = hasLiveWindow(before.filter((f) => f.competition === group.competition));
   ensureFresh(live ? 90_000 : undefined).catch(() => {});
 
   const [players, predictions, fixtures, meta] = await Promise.all([
@@ -105,7 +107,10 @@ async function GroupContent({
     predictions.filter((p) => p.playerId === targetId).map((p) => [p.fixtureId, p]),
   );
 
-  const views: FixtureView[] = fixtures.map((fixture) => {
+  // Filtrar fixtures por la competición del grupo
+  const competitionFixtures = fixtures.filter((f) => f.competition === group.competition);
+
+  const views: FixtureView[] = competitionFixtures.map((fixture) => {
     const prediction = targetPredictions.get(fixture.id) ?? null;
     return {
       id: fixture.id,
@@ -183,6 +188,7 @@ async function GroupContent({
         <h1 className="mt-3 font-display text-[32px] leading-[1.02] tracking-tight sm:text-[38px]">
           {group.name}
         </h1>
+        <p className="mt-1 text-[12px] text-ink-soft">{competitionName(group.competition)}</p>
 
         <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-ink-soft">
           <span>

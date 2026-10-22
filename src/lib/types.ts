@@ -14,6 +14,8 @@ export type Group = {
   /** Identificador público que va en el enlace, ej. "V1StGXR8_Z5j". */
   slug: string;
   name: string;
+  /** Código ESPN de la competición (uefa.champions, esp.1, esp.2). */
+  competition: string;
   createdAt: string;
 };
 
@@ -60,7 +62,9 @@ export type LivePhase = "1T" | "Descanso" | "2T" | "Prórroga" | "Penaltis";
 
 export type Fixture = {
   id: string;
-  /** Número de jornada/tanda dentro de la fase (1..8 en la fase liga). */
+  /** Código ESPN de la competición. */
+  competition: string;
+  /** Número de jornada/tanda dentro de la fase. */
   matchday: number;
   stage: Stage;
   home: string;

@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "La Porra · Champions",
+    name: "La Porra",
     short_name: "La Porra",
     description:
-      "Pronostica los resultados de la Champions con tus amigos, sin registro.",
+      "Pronostica los resultados de fútbol con tus amigos, sin registro.",
     start_url: "/",
     display: "standalone",
     background_color: "#f1ece1",

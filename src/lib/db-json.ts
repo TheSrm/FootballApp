@@ -130,8 +130,13 @@ async function read(): Promise<Db> {
     // Los partidos guardados antes del marcador en directo no traen reloj.
     db.fixtures = (db.fixtures ?? []).map((fixture) => ({
       ...fixture,
+      competition: fixture.competition ?? "uefa.champions",
       liveClock: fixture.liveClock ?? null,
       livePhase: fixture.livePhase ?? null,
+    }));
+    db.groups = (db.groups ?? []).map((group) => ({
+      ...group,
+      competition: group.competition ?? "uefa.champions",
     }));
     return db;
   } catch (error) {
@@ -286,6 +291,7 @@ export async function createGroup(
   groupName: string,
   playerName: string,
   identity?: GoogleIdentity | null,
+  competition: string = "uefa.champions",
 ): Promise<{ group: Group; player: Player }> {
   return withLock(async () => {
     const db = await read();
@@ -297,6 +303,7 @@ export async function createGroup(
       id: randomUUID(),
       slug,
       name: groupName,
+      competition,
       createdAt: new Date().toISOString(),
     };
 

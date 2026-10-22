@@ -297,4 +297,14 @@ export const MIGRATIONS: Migration[] = [
         on push_subscriptions (membership_id);
     `,
   },
+  {
+    // Soporte multi-competicion: Champions, La Liga, Hypermotion.
+    version: "007_competition",
+    sql: `
+      alter table groups add column if not exists competition text not null default 'uefa.champions';
+      alter table fixtures add column if not exists competition text not null default 'uefa.champions';
+      create index if not exists fixtures_competition_idx on fixtures (competition);
+      create index if not exists groups_competition_idx on groups (competition);
+    `,
+  },
 ];

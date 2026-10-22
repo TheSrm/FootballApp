@@ -1,0 +1,10 @@
+import fs from "node:fs";
+const file = "src/lib/db-postgres.ts";
+const lines = fs.readFileSync(file, "utf8").split("\n");
+lines[408] = "        `insert into groups (id, slug, name, competition) values ($1, $2, $3, $4)";
+lines[409] = "         returning id, slug, name, competition, created_at`,";
+fs.writeFileSync(file, lines.join("\n"));
+console.log("done");
+console.log(lines[408]);
+console.log(lines[409]);
+console.log(lines[410]);

@@ -133,6 +133,7 @@ type GroupRow = {
   id: string;
   slug: string;
   name: string;
+  competition: string;
   created_at: Date;
 };
 
@@ -149,6 +150,7 @@ type PlayerRow = {
 
 type FixtureRow = {
   id: string;
+  competition: string;
   matchday: number;
   stage: Stage;
   home: string;
@@ -189,6 +191,7 @@ function toGroup(row: GroupRow): Group {
     id: row.id,
     slug: row.slug,
     name: row.name,
+    competition: row.competition,
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -209,6 +212,7 @@ function toPlayer(row: PlayerRow): Player {
 function toFixture(row: FixtureRow): Fixture {
   return {
     id: row.id,
+    competition: row.competition,
     matchday: row.matchday,
     stage: row.stage,
     home: row.home,
@@ -391,6 +395,7 @@ export async function createGroup(
   groupName: string,
   playerName: string,
   identity?: GoogleIdentity | null,
+  competition: string = "uefa.champions",
 ): Promise<{ group: Group; player: Player }> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const slug = makeSlug();
@@ -401,9 +406,9 @@ export async function createGroup(
     try {
       await client.query("begin");
       const groupRows = await client.query<GroupRow>(
-        `insert into groups (id, slug, name) values ($1, $2, $3)
-         returning id, slug, name, created_at`,
-        [randomUUID(), slug, groupName],
+        `insert into groups (id, slug, name, competition) values ($1, $2, $3, $4)
+         returning id, slug, name, competition, created_at`,
+        [randomUUID(), slug, groupName, competition],
       );
       const group = toGroup(groupRows.rows[0]);
 
@@ -696,9 +701,11 @@ export async function applyFixtures(
     await insertFixtures(client, fixtures);
     // Los partidos que ya no están en el calendario se van, y con ellos sus
     // pronósticos (on delete cascade).
-    await client.query("delete from fixtures where not (id = any($1::text[]))", [
-      fixtures.map((fixture) => fixture.id),
-    ]);
+    const competitions = [...new Set(fixtures.map((f) => f.competition))];
+    await client.query(
+      "delete from fixtures where competition = any($1::text[]) and not (id = any($2::text[]))",
+      [competitions, fixtures.map((fixture) => fixture.id)],
+    );
     await client.query(
       `insert into settings (key, value, updated_at)
        values ('sync', jsonb_build_object('lastSync', now(), 'source', $1::text), now())
@@ -720,10 +727,11 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
 
   const values: unknown[] = [];
   const tuples = fixtures.map((fixture, index) => {
-    const base = index * 15;
+    const base = index * 16;
     const param = (offset: number) => `$${base + offset}`;
     values.push(
       fixture.id,
+      fixture.competition,
       fixture.matchday,
       fixture.stage,
       fixture.home,
@@ -739,17 +747,18 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
       fixture.liveClock,
       fixture.livePhase,
     );
-    return `(${Array.from({ length: 15 }, (_, i) => param(i + 1)).join(", ")})`;
+    return `(${Array.from({ length: 16 }, (_, i) => param(i + 1)).join(", ")})`;
   });
 
   await client.query(
     `insert into fixtures (
-       id, matchday, stage, home, away,
+       id, competition, matchday, stage, home, away,
        home_abbr, away_abbr, home_logo, away_logo,
        kickoff, status, home_score, away_score,
        live_clock, live_phase
      ) values ${tuples.join(", ")}
      on conflict (id) do update set
+       competition = excluded.competition,
        matchday = excluded.matchday,
        stage = excluded.stage,
        home = excluded.home,
