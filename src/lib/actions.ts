@@ -103,9 +103,6 @@ export async function saveRetroactivePrediction(
 
   const group = await getGroupById(player.groupId);
   if (!group) return { ok: false, error: "Grupo no encontrado." };
-  if (group.ownerId !== player.id) {
-    return { ok: false, error: "Solo el creador del grupo puede cargar pronósticos retroactivos." };
-  }
 
   // Verificar que el jugador pertenece al grupo
   const players = await getPlayers(group.id);

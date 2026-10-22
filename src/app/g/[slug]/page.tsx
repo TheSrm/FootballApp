@@ -410,8 +410,7 @@ async function GroupContent({
         )}
       </section>
 
-      {me.id === group.ownerId ? (
-        <RetroactivePanel
+      <RetroactivePanel
           players={players}
           matches={competitionFixtures
             .filter((f) => f.status === "finished")
@@ -424,7 +423,6 @@ async function GroupContent({
               hasPrediction: false,
             }))}
         />
-      ) : null}
 
       {!hideStandings && evolution.matchdays.length > 0 ? (
         <section className="mt-9">
