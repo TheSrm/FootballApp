@@ -133,7 +133,7 @@ function toFixture(event: EspnEvent, competition: string): Fixture | null {
   const live = liveInfo(event);
 
   return {
-    id: `espn-${competition}-${event.id}`,
+    id: `espn-${event.id}`,
     competition,
     matchday: 0,
     stage: STAGES.includes(event.season?.slug as Stage)

@@ -23,7 +23,7 @@ import { leaveGroupAction } from "@/lib/actions";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ j?: string; ver?: string }>;
+  searchParams: Promise<{ j?: string; ver?: string; comp?: string }>;
 };
 
 const STAGE_NAMES: Record<string, string> = {
@@ -81,7 +81,7 @@ async function GroupContent({
   slug: string;
   group: { id: string; slug: string; name: string; competitions: string[] };
   me: { id: string; name: string; avatar: string | null; googleSub: string | null };
-  searchParams: Promise<{ j?: string; ver?: string }>;
+  searchParams: Promise<{ j?: string; ver?: string; comp?: string }>;
 }) {
   const identity = await readIdentity();
   const noSpoilers = await readNoSpoilers();
@@ -98,7 +98,8 @@ async function GroupContent({
     getSyncMeta(),
   ]);
 
-  const viewedId = (await searchParams).ver ?? null;
+  const params = await searchParams;
+  const viewedId = params.ver ?? null;
   const viewedPlayer = viewedId ? players.find((p) => p.id === viewedId) ?? null : null;
   const isViewingOther = viewedPlayer !== null && viewedPlayer.id !== me.id;
 
@@ -107,8 +108,13 @@ async function GroupContent({
     predictions.filter((p) => p.playerId === targetId).map((p) => [p.fixtureId, p]),
   );
 
-  // Filtrar fixtures por las competiciones del grupo
-  const competitionFixtures = fixtures.filter((f) => group.competitions.includes(f.competition));
+  // Competición seleccionada (tab)
+  const selectedComp = params.comp && group.competitions.includes(params.comp)
+    ? params.comp
+    : group.competitions[0];
+
+  // Filtrar fixtures por la competición seleccionada
+  const competitionFixtures = fixtures.filter((f) => f.competition === selectedComp);
 
   const views: FixtureView[] = competitionFixtures.map((fixture) => {
     const prediction = targetPredictions.get(fixture.id) ?? null;
@@ -241,7 +247,29 @@ async function GroupContent({
       </header>
 
       <section className="mt-6">
-        <div className="flex items-baseline justify-between">
+        {group.competitions.length > 1 ? (
+          <nav className="-mx-5 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {group.competitions.map((comp) => {
+              const active = comp === selectedComp;
+              return (
+                <Link
+                  key={comp}
+                  href={`/g/${group.slug}?comp=${comp}`}
+                  scroll={false}
+                  className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
+                    active
+                      ? "border-ink text-ink"
+                      : "border-transparent text-ink-faint hover:text-ink-soft"
+                  }`}
+                >
+                  {competitionName(comp)}
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
+
+        <div className="mt-4 flex items-baseline justify-between">
           <h2 className="font-display text-[19px]">
             {isViewingOther ? `Pronósticos de ${viewedPlayer!.name}` : "Tu jornada"}
           </h2>
@@ -253,7 +281,7 @@ async function GroupContent({
         {isViewingOther ? (
           <div className="mt-2">
             <Link
-              href={`/g/${group.slug}?j=${selected}`}
+              href={`/g/${group.slug}?j=${selected}&comp=${selectedComp}`}
               scroll={false}
               className="link-btn"
             >
@@ -268,7 +296,7 @@ async function GroupContent({
             return (
               <Link
                 key={md}
-                href={`/g/${group.slug}?j=${md}`}
+                href={`/g/${group.slug}?j=${md}&comp=${selectedComp}`}
                 scroll={false}
                 className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
                   active
@@ -352,6 +380,7 @@ async function GroupContent({
                 isViewingOther={isViewingOther}
                 groupSlug={group.slug}
                 selected={selected}
+                selectedComp={selectedComp}
               />
             ))}
           </div>
@@ -395,6 +424,7 @@ function StandingRow({
   isViewingOther,
   groupSlug,
   selected,
+  selectedComp,
 }: {
   row: Standing;
   position: number;
@@ -403,6 +433,7 @@ function StandingRow({
   isViewingOther: boolean;
   groupSlug: string;
   selected: number;
+  selectedComp: string;
 }) {
   return (
     <div
@@ -419,7 +450,7 @@ function StandingRow({
         {isViewed ? <span className="eyebrow ml-2 align-middle text-signal">viendo</span> : null}
         {!isMe && !isViewed && !isViewingOther ? (
           <Link
-            href={`/g/${groupSlug}?j=${selected}&ver=${row.playerId}`}
+            href={`/g/${groupSlug}?j=${selected}&ver=${row.playerId}&comp=${selectedComp}`}
             scroll={false}
             className="eyebrow ml-2 text-ink-faint underline decoration-rule decoration-1 underline-offset-2 transition hover:text-ink"
           >
