@@ -37,13 +37,15 @@ export async function createGroupAction(
 ): Promise<FormState> {
   const groupName = cleanName(formData.get("groupName"), 40);
   const playerName = cleanName(formData.get("playerName"), 20);
-  const competition = String(formData.get("competition") ?? "uefa.champions");
+  // Competitions: from checkboxes or single select
+  const competitions = formData.getAll("competition").map(String).filter(Boolean);
+  if (competitions.length === 0) competitions.push("uefa.champions");
 
   if (groupName.length < 2) return { error: "Ponle un nombre al grupo (2 letras mínimo)." };
   if (playerName.length < 2) return { error: "¿Cómo te llamas? (2 letras mínimo)." };
 
   const identity = (await readPendingIdentity()) ?? (await readIdentity());
-  const { group, player } = await createGroup(groupName, playerName, identity, competition);
+  const { group, player } = await createGroup(groupName, playerName, identity, competitions);
   await setSession(player);
   await clearPendingIdentity();
   redirect(`/g/${group.slug}`);

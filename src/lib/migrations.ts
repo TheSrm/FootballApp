@@ -307,4 +307,14 @@ export const MIGRATIONS: Migration[] = [
       create index if not exists groups_competition_idx on groups (competition);
     `,
   },
+  {
+    // Combinaciones de competiciones: un grupo puede tener varias.
+    version: "008_competitions_array",
+    sql: `
+      alter table groups add column if not exists competitions text[];
+      update groups set competitions = array[competition] where competitions is null;
+      alter table groups alter column competitions set not null;
+      alter table groups alter column competitions set default array['uefa.champions'];
+    `,
+  },
 ];

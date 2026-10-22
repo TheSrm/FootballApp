@@ -134,6 +134,7 @@ type GroupRow = {
   slug: string;
   name: string;
   competition: string;
+  competitions: string[];
   created_at: Date;
 };
 
@@ -191,7 +192,7 @@ function toGroup(row: GroupRow): Group {
     id: row.id,
     slug: row.slug,
     name: row.name,
-    competition: row.competition,
+    competitions: row.competitions ?? [row.competition],
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -395,7 +396,7 @@ export async function createGroup(
   groupName: string,
   playerName: string,
   identity?: GoogleIdentity | null,
-  competition: string = "uefa.champions",
+  competitions: string[] = ["uefa.champions"],
 ): Promise<{ group: Group; player: Player }> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const slug = makeSlug();
@@ -406,9 +407,9 @@ export async function createGroup(
     try {
       await client.query("begin");
       const groupRows = await client.query<GroupRow>(
-        `insert into groups (id, slug, name, competition) values ($1, $2, $3, $4)
-         returning id, slug, name, competition, created_at`,
-        [randomUUID(), slug, groupName, competition],
+         `insert into groups (id, slug, name, competition, competitions) values ($1, $2, $3, $4, $5)
+          returning id, slug, name, competition, competitions, created_at`,
+         [randomUUID(), slug, groupName, competitions[0] ?? "uefa.champions", competitions],
       );
       const group = toGroup(groupRows.rows[0]);
 

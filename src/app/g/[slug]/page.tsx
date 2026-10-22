@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const group = await getGroupBySlug(slug);
   if (!group) return { title: "La Porra" };
-  return { title: `${group.name} · ${competitionName(group.competition)} · La Porra` };
+  return { title: `${group.name} · ${group.competitions.map(competitionName).join(" + ")} · La Porra` };
 }
 
 export default async function GroupPage({ params, searchParams }: PageProps) {
@@ -79,7 +79,7 @@ async function GroupContent({
   searchParams,
 }: {
   slug: string;
-  group: { id: string; slug: string; name: string; competition: string };
+  group: { id: string; slug: string; name: string; competitions: string[] };
   me: { id: string; name: string; avatar: string | null; googleSub: string | null };
   searchParams: Promise<{ j?: string; ver?: string }>;
 }) {
@@ -88,7 +88,7 @@ async function GroupContent({
 
   // Datos reales: sincronizamos en background sin bloquear el render.
   const before = await getFixtures();
-  const live = hasLiveWindow(before.filter((f) => f.competition === group.competition));
+  const live = hasLiveWindow(before.filter((f) => group.competitions.includes(f.competition)));
   ensureFresh(live ? 90_000 : undefined).catch(() => {});
 
   const [players, predictions, fixtures, meta] = await Promise.all([
@@ -107,8 +107,8 @@ async function GroupContent({
     predictions.filter((p) => p.playerId === targetId).map((p) => [p.fixtureId, p]),
   );
 
-  // Filtrar fixtures por la competición del grupo
-  const competitionFixtures = fixtures.filter((f) => f.competition === group.competition);
+  // Filtrar fixtures por las competiciones del grupo
+  const competitionFixtures = fixtures.filter((f) => group.competitions.includes(f.competition));
 
   const views: FixtureView[] = competitionFixtures.map((fixture) => {
     const prediction = targetPredictions.get(fixture.id) ?? null;
@@ -188,7 +188,9 @@ async function GroupContent({
         <h1 className="mt-3 font-display text-[32px] leading-[1.02] tracking-tight sm:text-[38px]">
           {group.name}
         </h1>
-        <p className="mt-1 text-[12px] text-ink-soft">{competitionName(group.competition)}</p>
+        <p className="mt-1 text-[12px] text-ink-soft">
+          {group.competitions.map(competitionName).join(" · ")}
+        </p>
 
         <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-ink-soft">
           <span>

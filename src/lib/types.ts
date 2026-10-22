@@ -14,8 +14,8 @@ export type Group = {
   /** Identificador público que va en el enlace, ej. "V1StGXR8_Z5j". */
   slug: string;
   name: string;
-  /** Código ESPN de la competición (uefa.champions, esp.1, esp.2). */
-  competition: string;
+  /** Códigos ESPN de las competiciones del grupo. */
+  competitions: string[];
   createdAt: string;
 };
 
