@@ -246,7 +246,7 @@ function toPrediction(row: PredictionRow): Prediction {
 
 export async function getGroupBySlug(slug: string): Promise<Group | null> {
   const rows = await query<GroupRow>(
-    "select id, slug, name, created_at from groups where slug = $1",
+    "select id, slug, name, competition, competitions, created_at from groups where slug = $1",
     [slug],
   );
   return rows[0] ? toGroup(rows[0]) : null;
@@ -255,7 +255,7 @@ export async function getGroupBySlug(slug: string): Promise<Group | null> {
 export async function getGroupById(id: string): Promise<Group | null> {
   if (!isUuid(id)) return null;
   const rows = await query<GroupRow>(
-    "select id, slug, name, created_at from groups where id = $1",
+    "select id, slug, name, competition, competitions, created_at from groups where id = $1",
     [id],
   );
   return rows[0] ? toGroup(rows[0]) : null;
