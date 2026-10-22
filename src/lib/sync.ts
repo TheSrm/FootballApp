@@ -154,19 +154,35 @@ function toFixture(event: EspnEvent, competition: string): Fixture | null {
   };
 }
 
+function matchesPerRound(competition: string): number {
+  if (competition === "esp.2") return 11;
+  if (competition === "esp.1") return 10;
+  return 18; // Champions
+}
+
 function groupMatchdays(fixtures: Fixture[]): Fixture[] {
+  const competition = fixtures[0]?.competition ?? "uefa.champions";
+  const roundSize = matchesPerRound(competition);
   const sorted = [...fixtures].sort(
     (a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff),
   );
   let matchday = 0;
   let previous: Fixture | null = null;
+  let countInRound = 0;
 
   for (const fixture of sorted) {
     const sameStage = previous?.stage === fixture.stage;
     const close =
-      previous !== null && Date.parse(fixture.kickoff) - Date.parse(previous.kickoff) <= 5 * DAY;
-    if (!previous || !sameStage || !close) matchday += 1;
+      previous !== null &&
+      Date.parse(fixture.kickoff) - Date.parse(previous.kickoff) <= 3 * DAY;
+    const roundFull = countInRound >= roundSize;
+
+    if (!previous || !sameStage || (!close && countInRound >= Math.ceil(roundSize / 2)) || roundFull) {
+      matchday += 1;
+      countInRound = 0;
+    }
     fixture.matchday = matchday;
+    countInRound += 1;
     previous = fixture;
   }
   return sorted;

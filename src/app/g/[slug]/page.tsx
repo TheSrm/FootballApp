@@ -108,13 +108,18 @@ async function GroupContent({
     predictions.filter((p) => p.playerId === targetId).map((p) => [p.fixtureId, p]),
   );
 
-  // Competición seleccionada (tab)
-  const selectedComp = params.comp && group.competitions.includes(params.comp)
+  // Competición seleccionada (tab). "all" = combinada.
+  const isAll = params.comp === "all";
+  const selectedComp = !isAll && params.comp && group.competitions.includes(params.comp)
     ? params.comp
-    : group.competitions[0];
+    : isAll
+      ? "all"
+      : group.competitions[0];
 
-  // Filtrar fixtures por la competición seleccionada
-  const competitionFixtures = fixtures.filter((f) => f.competition === selectedComp);
+  // Filtrar fixtures por la competición seleccionada (o todas)
+  const competitionFixtures = isAll
+    ? fixtures.filter((f) => group.competitions.includes(f.competition))
+    : fixtures.filter((f) => f.competition === selectedComp);
 
   const views: FixtureView[] = competitionFixtures.map((fixture) => {
     const prediction = targetPredictions.get(fixture.id) ?? null;
@@ -170,8 +175,8 @@ async function GroupContent({
   const hideStandings = noSpoilers && anyInProgressAny;
 
   const predicted = current.filter((v) => v.prediction).length;
-  const standings = buildStandings(players, predictions, fixtures);
-  const evolution = buildEvolution(players, predictions, fixtures);
+  const standings = buildStandings(players, predictions, competitionFixtures);
+  const evolution = isAll ? { matchdays: [], lines: [], max: 0 } : buildEvolution(players, predictions, competitionFixtures);
   const evolutionLabels = evolution.matchdays.map(
     (matchday) => tabLabels.get(matchday) ?? `J${matchday}`,
   );
@@ -246,9 +251,21 @@ async function GroupContent({
         </div>
       </header>
 
+      {!isAll ? (
       <section className="mt-6">
         {group.competitions.length > 1 ? (
           <nav className="-mx-5 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <Link
+              href={`/g/${group.slug}?comp=all`}
+              scroll={false}
+              className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
+                isAll
+                  ? "border-ink text-ink"
+                  : "border-transparent text-ink-faint hover:text-ink-soft"
+              }`}
+            >
+              Todas
+            </Link>
             {group.competitions.map((comp) => {
               const active = comp === selectedComp;
               return (
@@ -290,25 +307,27 @@ async function GroupContent({
           </div>
         ) : null}
 
-        <nav className="-mx-5 mt-3 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {matchdays.map((md) => {
-            const active = md === selected;
-            return (
-              <Link
-                key={md}
-                href={`/g/${group.slug}?j=${md}&comp=${selectedComp}`}
-                scroll={false}
-                className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
-                  active
-                    ? "border-ink text-ink"
-                    : "border-transparent text-ink-faint hover:text-ink-soft"
-                }`}
-              >
-                {tabLabels.get(md)}
-              </Link>
-            );
-          })}
-        </nav>
+        {!isAll ? (
+          <nav className="-mx-5 mt-3 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {matchdays.map((md) => {
+              const active = md === selected;
+              return (
+                <Link
+                  key={md}
+                  href={`/g/${group.slug}?j=${md}&comp=${selectedComp}`}
+                  scroll={false}
+                  className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
+                    active
+                      ? "border-ink text-ink"
+                      : "border-transparent text-ink-faint hover:text-ink-soft"
+                  }`}
+                >
+                  {tabLabels.get(md)}
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
 
         {hideMatchday ? (
           <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
@@ -350,10 +369,13 @@ async function GroupContent({
           )}
         </div>
       </section>
+      ) : null}
 
       <section className="mt-9">
         <div className="flex items-baseline justify-between border-b border-ink/20 pb-2">
-          <h2 className="font-display text-[19px]">Clasificación</h2>
+          <h2 className="font-display text-[19px]">
+            {isAll ? "Clasificación combinada" : "Clasificación"}
+          </h2>
           {hideStandings ? (
             <span className="eyebrow">Sin spoilers</span>
           ) : myPosition > 0 ? (
