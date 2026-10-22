@@ -137,6 +137,7 @@ async function read(): Promise<Db> {
     db.groups = (db.groups ?? []).map((group: any) => ({
       ...group,
       competitions: group.competitions ?? (group.competition ? [group.competition] : ["uefa.champions"]),
+      ownerId: group.ownerId ?? null,
     }));
     return db;
   } catch (error) {
@@ -304,6 +305,7 @@ export async function createGroup(
       slug,
       name: groupName,
       competitions,
+      ownerId: null, // se actualiza después
       createdAt: new Date().toISOString(),
     };
 
@@ -326,6 +328,7 @@ export async function createGroup(
       joinedAt: new Date().toISOString(),
     };
 
+    group.ownerId = membership.id;
     db.groups.push(group);
     db.memberships.push(membership);
     await write(db);

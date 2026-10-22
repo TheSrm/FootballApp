@@ -135,6 +135,7 @@ type GroupRow = {
   name: string;
   competition: string;
   competitions: string[];
+  owner_id: string | null;
   created_at: Date;
 };
 
@@ -193,6 +194,7 @@ function toGroup(row: GroupRow): Group {
     slug: row.slug,
     name: row.name,
     competitions: row.competitions ?? [row.competition],
+    ownerId: row.owner_id ?? null,
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -255,7 +257,7 @@ export async function getGroupBySlug(slug: string): Promise<Group | null> {
 export async function getGroupById(id: string): Promise<Group | null> {
   if (!isUuid(id)) return null;
   const rows = await query<GroupRow>(
-    "select id, slug, name, competition, competitions, created_at from groups where id = $1",
+    "select id, slug, name, competition, competitions, owner_id, created_at from groups where id = $1",
     [id],
   );
   return rows[0] ? toGroup(rows[0]) : null;
@@ -422,6 +424,13 @@ export async function createGroup(
          values ($1, $2, $3) returning id`,
         [accountId, group.id, playerName],
       );
+
+      // El creador es el owner
+      await client.query(
+        "update groups set owner_id = $1 where id = $2",
+        [membership.rows[0].id, group.id],
+      );
+      group.ownerId = membership.rows[0].id;
 
       const player = await selectPlayer(client, membership.rows[0].id);
       await client.query("commit");

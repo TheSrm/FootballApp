@@ -16,6 +16,8 @@ export type Group = {
   name: string;
   /** Códigos ESPN de las competiciones del grupo. */
   competitions: string[];
+  /** Membresía del creador del grupo (owner). */
+  ownerId: string | null;
   createdAt: string;
 };
 

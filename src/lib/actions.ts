@@ -16,6 +16,7 @@ import {
   createGroup,
   getFixtures,
   getGroupById,
+  getPlayers,
   getPlayer,
   joinGroup,
   upsertPrediction,
@@ -88,6 +89,52 @@ export async function openGroupAction(formData: FormData) {
   await setSession(player);
   const group = await getGroupById(player.groupId);
   redirect(group ? `/g/${group.slug}` : "/porras");
+}
+
+/** Guarda un pronóstico retroactivo (solo el owner del grupo). */
+export async function saveRetroactivePrediction(
+  playerId: string,
+  fixtureId: string,
+  home: number,
+  away: number,
+): Promise<SaveResult> {
+  const player = await getCurrentPlayer();
+  if (!player) return { ok: false, error: "Tu sesión ha caducado. Vuelve a entrar." };
+
+  const group = await getGroupById(player.groupId);
+  if (!group) return { ok: false, error: "Grupo no encontrado." };
+  if (group.ownerId !== player.id) {
+    return { ok: false, error: "Solo el creador del grupo puede cargar pronósticos retroactivos." };
+  }
+
+  // Verificar que el jugador pertenece al grupo
+  const players = await getPlayers(group.id);
+  const target = players.find((p) => p.id === playerId);
+  if (!target) return { ok: false, error: "Jugador no encontrado en este grupo." };
+
+  const fixtures = await getFixtures();
+  const fixture = fixtures.find((f) => f.id === fixtureId);
+  if (!fixture) return { ok: false, error: "Partido no encontrado." };
+  if (fixture.status !== "finished") {
+    return { ok: false, error: "El partido aún no ha terminado." };
+  }
+
+  const h = Math.trunc(home);
+  const a = Math.trunc(away);
+  if (!Number.isFinite(h) || !Number.isFinite(a) || h < 0 || a < 0 || h > 20 || a > 20) {
+    return { ok: false, error: "Marcador no válido." };
+  }
+
+  await upsertPrediction({
+    groupId: group.id,
+    playerId,
+    fixtureId,
+    home: h,
+    away: a,
+  });
+
+  revalidatePath(`/g/${group.slug}`);
+  return { ok: true };
 }
 
 export async function leaveGroupAction() {

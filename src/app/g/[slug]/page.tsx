@@ -16,6 +16,7 @@ import { LiveRefresh } from "@/components/live-refresh";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { NotificationToggle } from "@/components/notification-toggle";
 import { PredictionCard, type FixtureView } from "@/components/prediction-card";
+import { RetroactivePanel } from "@/components/retroactive-panel";
 import { RefreshButton } from "@/components/refresh-button";
 import { ShareButton } from "@/components/share-button";
 import { SpoilerToggle } from "@/components/spoiler-toggle";
@@ -79,7 +80,7 @@ async function GroupContent({
   searchParams,
 }: {
   slug: string;
-  group: { id: string; slug: string; name: string; competitions: string[] };
+  group: { id: string; slug: string; name: string; competitions: string[]; ownerId: string | null };
   me: { id: string; name: string; avatar: string | null; googleSub: string | null };
   searchParams: Promise<{ j?: string; ver?: string; comp?: string }>;
 }) {
@@ -408,6 +409,22 @@ async function GroupContent({
           </div>
         )}
       </section>
+
+      {me.id === group.ownerId ? (
+        <RetroactivePanel
+          players={players}
+          matches={competitionFixtures
+            .filter((f) => f.status === "finished")
+            .map((f) => ({
+              id: f.id,
+              home: f.home,
+              away: f.away,
+              homeScore: f.homeScore,
+              awayScore: f.awayScore,
+              hasPrediction: false,
+            }))}
+        />
+      ) : null}
 
       {!hideStandings && evolution.matchdays.length > 0 ? (
         <section className="mt-9">

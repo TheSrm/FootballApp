@@ -317,4 +317,12 @@ export const MIGRATIONS: Migration[] = [
       alter table groups alter column competitions set default array['uefa.champions'];
     `,
   },
+  {
+    // Propietario del grupo (quien lo creó). Solo el owner puede cargar
+    // pronósticos retroactivos.
+    version: "009_group_owner",
+    sql: `
+      alter table groups add column if not exists owner_id uuid references memberships(id) on delete set null;
+    `,
+  },
 ];
