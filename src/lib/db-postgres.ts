@@ -155,7 +155,6 @@ type FixtureRow = {
   competition: string;
   matchday: number;
   stage: Stage;
-  leg: 1 | 2 | null;
   home: string;
   away: string;
   home_abbr: string | null;
@@ -219,7 +218,6 @@ function toFixture(row: FixtureRow): Fixture {
     competition: row.competition,
     matchday: row.matchday,
     stage: row.stage,
-    leg: row.leg === 1 || row.leg === 2 ? row.leg : null,
     home: row.home,
     away: row.away,
     homeAbbr: row.home_abbr,
@@ -739,14 +737,13 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
 
   const values: unknown[] = [];
   const tuples = fixtures.map((fixture, index) => {
-     const base = index * 17;
+    const base = index * 16;
     const param = (offset: number) => `$${base + offset}`;
     values.push(
       fixture.id,
       fixture.competition,
       fixture.matchday,
       fixture.stage,
-      fixture.leg,
       fixture.home,
       fixture.away,
       fixture.homeAbbr,
@@ -760,12 +757,12 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
       fixture.liveClock,
       fixture.livePhase,
     );
-     return `(${Array.from({ length: 17 }, (_, i) => param(i + 1)).join(", ")})`;
+    return `(${Array.from({ length: 16 }, (_, i) => param(i + 1)).join(", ")})`;
   });
 
   await client.query(
     `insert into fixtures (
-        id, competition, matchday, stage, leg, home, away,
+       id, competition, matchday, stage, home, away,
        home_abbr, away_abbr, home_logo, away_logo,
        kickoff, status, home_score, away_score,
        live_clock, live_phase
@@ -773,8 +770,7 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
      on conflict (id) do update set
        competition = excluded.competition,
        matchday = excluded.matchday,
-        stage = excluded.stage,
-        leg = excluded.leg,
+       stage = excluded.stage,
        home = excluded.home,
        away = excluded.away,
        home_abbr = excluded.home_abbr,

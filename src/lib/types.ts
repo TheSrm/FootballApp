@@ -69,8 +69,6 @@ export type Fixture = {
   /** Número de jornada/tanda dentro de la fase. */
   matchday: number;
   stage: Stage;
-  /** Ida/vuelta de una eliminatoria; null en la fase liga o finales a partido único. */
-  leg: 1 | 2 | null;
   home: string;
   away: string;
   homeAbbr: string | null;

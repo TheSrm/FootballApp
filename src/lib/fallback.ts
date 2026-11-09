@@ -21,7 +21,6 @@ function fixture(
     competition: "uefa.champions",
     matchday,
     stage: "league-phase",
-    leg: null,
     home,
     away,
     homeAbbr: null,

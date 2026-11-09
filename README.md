@@ -54,14 +54,6 @@ cuartos, semis y final), horarios, estado (programado / en juego / final) y
 marcador. Los pronósticos se conservan porque cada partido tiene un id estable
 de ESPN.
 
-Para LaLiga y LaLiga Hypermotion, ESPN no publica el número de jornada en su
-respuesta. La sincronización consulta primero los calendarios oficiales de la
-[RFEF](https://rfef.es/es/resultados), que publican cada emparejamiento con su
-jornada, y mantiene ESPN para horarios, marcadores y directo. Si el PDF de la
-RFEF no está disponible, LaLiga puede usar opcionalmente
-`FOOTBALL_DATA_TOKEN`; Hypermotion conserva el agrupador local como último
-respaldo.
-
 ## Login con Google
 
 1. En [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
@@ -183,7 +175,6 @@ efímero, así que la variable es obligatoria allí:
    DATABASE_URL=postgresql://...
    APP_URL=https://tu-dominio.vercel.app
    CRON_SECRET=<cadena aleatoria>
-   FOOTBALL_DATA_TOKEN=<token gratuito opcional>
    GOOGLE_CLIENT_ID=...
    GOOGLE_CLIENT_SECRET=...
    ```
