@@ -1,7 +1,6 @@
-import { applyFixtures, getFixtures, getSyncMeta } from "./db";
+import { applyFixtures, getSyncMeta } from "./db";
 import type { Fixture, LivePhase, MatchStatus, Stage } from "./types";
 import { COMPETITIONS } from "./competitions";
-import { applyOfficialMatchdays } from "./calendar";
 
 /**
  * Datos reales desde ESPN para múltiples competiciones (Champions, La Liga,
@@ -216,26 +215,6 @@ async function runSync(): Promise<SyncResult> {
 
     if (allFixtures.length === 0) {
       return { ok: false, error: `ESPN no devolvió partidos para la temporada ${year}/${year + 1}.` };
-    }
-
-    const previous = await getFixtures();
-    try {
-      const official = await applyOfficialMatchdays(
-        allFixtures,
-        year,
-        COMPETITIONS.map((competition) => competition.code),
-      );
-      allFixtures.splice(0, allFixtures.length, ...official.fixtures);
-      console.info(`[calendar] SofaScore: ${official.matched}/${allFixtures.length} jornadas reconciliadas`);
-    } catch (error) {
-      // Si el calendario externo falla, conservar la jornada ya validada de la
-      // base de datos antes de recurrir a la heurística para fixtures nuevos.
-      const oldById = new Map(previous.map((fixture) => [fixture.id, fixture.matchday]));
-      for (const fixture of allFixtures) {
-        const oldMatchday = oldById.get(fixture.id);
-        if (oldMatchday) fixture.matchday = oldMatchday;
-      }
-      console.warn("[calendar] No se pudo actualizar SofaScore; se conservan jornadas previas", error);
     }
 
     await applyFixtures(allFixtures, "espn");
