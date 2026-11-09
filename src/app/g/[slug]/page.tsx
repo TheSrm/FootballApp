@@ -129,6 +129,7 @@ async function GroupContent({
       id: fixture.id,
       matchday: fixture.matchday,
       stage: fixture.stage,
+      leg: fixture.leg,
       home: fixture.home,
       away: fixture.away,
       homeAbbr: fixture.homeAbbr,
@@ -149,8 +150,12 @@ async function GroupContent({
 
   const matchdays = [...new Set(views.map((v) => v.matchday))].sort((a, b) => a - b);
   const stageByMatchday = new Map<number, Stage>();
-  for (const view of views) stageByMatchday.set(view.matchday, view.stage);
-  const tabLabels = buildTabLabels(matchdays, stageByMatchday);
+  const legByMatchday = new Map<number, 1 | 2 | null>();
+  for (const view of views) {
+    stageByMatchday.set(view.matchday, view.stage);
+    legByMatchday.set(view.matchday, view.leg);
+  }
+  const tabLabels = buildTabLabels(matchdays, stageByMatchday, legByMatchday);
 
   const requested = Number((await searchParams).j);
   const auto =
@@ -540,6 +545,7 @@ function StandingRow({
 function buildTabLabels(
   matchdays: number[],
   stageByMatchday: Map<number, Stage>,
+  legByMatchday: Map<number, 1 | 2 | null>,
 ): Map<number, string> {
   const totals = new Map<Stage, number>();
   for (const matchday of matchdays) {
@@ -561,7 +567,8 @@ function buildTabLabels(
     const index = (seen.get(stage) ?? 0) + 1;
     seen.set(stage, index);
     const name = STAGE_NAMES[stage] ?? stage;
-    labels.set(matchday, total > 1 ? `${name} ${index}` : name);
+    const leg = legByMatchday.get(matchday);
+    labels.set(matchday, leg ? `${name} · ${leg === 1 ? "Ida" : "Vuelta"}` : total > 1 ? `${name} ${index}` : name);
   }
 
   return labels;

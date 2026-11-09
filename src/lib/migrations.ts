@@ -325,4 +325,21 @@ export const MIGRATIONS: Migration[] = [
       alter table groups add column if not exists owner_id uuid references memberships(id) on delete set null;
     `,
   },
+  {
+    // Ida/vuelta real de las eliminatorias publicada por ESPN.
+    version: "010_fixture_leg",
+    sql: `
+      alter table fixtures add column if not exists leg smallint;
+      do $$
+      begin
+        if not exists (
+          select 1 from pg_constraint
+          where conname = 'fixtures_leg_check' and conrelid = 'fixtures'::regclass
+        ) then
+          alter table fixtures add constraint fixtures_leg_check
+            check (leg is null or leg in (1, 2));
+        end if;
+      end $$;
+    `,
+  },
 ];
