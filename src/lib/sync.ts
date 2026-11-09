@@ -2,7 +2,6 @@ import { applyFixtures, getFixtures, getSyncMeta } from "./db";
 import type { Fixture, LivePhase, MatchStatus, Stage } from "./types";
 import { COMPETITIONS } from "./competitions";
 import { applyOfficialMatchdays as applyCalendarMatchdays } from "./calendar";
-import { PDFParse } from "pdf-parse";
 
 /**
  * Datos reales desde ESPN para múltiples competiciones (Champions, La Liga,
@@ -284,6 +283,9 @@ async function fetchRfefMatchdays(code: string, year: number): Promise<RfefMatch
       signal: AbortSignal.timeout(9000),
     });
     if (!response.ok) throw new Error(`RFEF respondió ${response.status} para ${code}`);
+    // Carga diferida: pdf-parse puede acceder a APIs de Node al inicializarse
+    // y no debe formar parte del módulo que renderiza la portada.
+    const { PDFParse } = await import("pdf-parse");
     const parser = new PDFParse({ data: Buffer.from(await response.arrayBuffer()) });
     try {
       return parseRfefText((await parser.getText()).text);
