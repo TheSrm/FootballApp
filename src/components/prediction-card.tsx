@@ -8,6 +8,7 @@ export type FixtureView = {
   id: string;
   matchday: number;
   stage: "league-phase" | "knockout-round-playoffs" | "round-of-16" | "quarterfinals" | "semifinals" | "final";
+  leg: 1 | 2 | null;
   home: string;
   away: string;
   homeAbbr: string | null;

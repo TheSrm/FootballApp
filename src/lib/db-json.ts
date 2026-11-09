@@ -131,6 +131,7 @@ async function read(): Promise<Db> {
     db.fixtures = (db.fixtures ?? []).map((fixture) => ({
       ...fixture,
       competition: fixture.competition ?? "uefa.champions",
+      leg: fixture.leg === 1 || fixture.leg === 2 ? fixture.leg : null,
       liveClock: fixture.liveClock ?? null,
       livePhase: fixture.livePhase ?? null,
     }));
