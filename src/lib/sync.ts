@@ -1,7 +1,6 @@
 import { applyFixtures, getSyncMeta } from "./db";
 import type { Fixture, LivePhase, MatchStatus, Stage } from "./types";
 import { COMPETITIONS } from "./competitions";
-import { PDFParse } from "pdf-parse";
 import {
   applyRfefMatchdays,
   parseRfefText,
@@ -250,6 +249,10 @@ async function fetchRfefMatchdays(code: string, year: number): Promise<RfefMatch
       signal: AbortSignal.timeout(9000),
     });
     if (!response.ok) throw new Error(`RFEF respondió ${response.status} para ${code}`);
+    // Carga diferida: importar pdf-parse en el módulo de sync puede romper el
+    // render de páginas que solo lo importan indirectamente (por ejemplo, la
+    // portada a través de las server actions).
+    const { PDFParse } = await import("pdf-parse");
     const parser = new PDFParse({ data: Buffer.from(await response.arrayBuffer()) });
     try {
       return parseRfefText((await parser.getText()).text);
