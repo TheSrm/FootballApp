@@ -90,30 +90,6 @@ export default async function MatchPage({
         )}
       </section>
 
-      {summary?.lineups ? (
-        <section className="border-t border-rule py-6">
-          <div className="flex items-baseline justify-between gap-3 border-b border-ink/20 pb-2">
-            <h2 className="font-display text-[21px]">Alineaciones</h2>
-            <span className="eyebrow">ESPN</span>
-          </div>
-          <div className="grid grid-cols-2 gap-5 pt-4">
-            {summary.lineups.map((lineup) => (
-              <div key={lineup.team} className="min-w-0">
-                <h3 className="truncate text-[12px] font-semibold">{lineup.team}</h3>
-                {lineup.formation ? <p className="mt-1 text-[11px] text-ink-faint">{lineup.formation}</p> : null}
-                <p className="eyebrow mt-4">Titulares</p>
-                <ul className="mt-2 space-y-1.5 text-[12px]">
-                  {lineup.starters.map((person) => <li key={`${person.number}-${person.name}`} className="flex gap-2"><span className="w-5 shrink-0 font-mono text-ink-faint">{person.number ?? "·"}</span><span className="min-w-0 truncate">{person.name}</span></li>)}
-                </ul>
-                {lineup.substitutes.length ? <><p className="eyebrow mt-4">Suplentes</p><ul className="mt-2 space-y-1.5 text-[12px]">{lineup.substitutes.map((person) => <li key={`${person.number}-${person.name}`} className="flex gap-2"><span className="w-5 shrink-0 font-mono text-ink-faint">{person.number ?? "·"}</span><span className="min-w-0 truncate">{person.name}</span></li>)}</ul></> : null}
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : fixture.status !== "scheduled" ? (
-        <section className="border-t border-rule py-6"><h2 className="font-display text-[21px]">Alineaciones</h2><p className="mt-3 text-[13px] text-ink-faint">ESPN no ha publicado las alineaciones de este partido.</p></section>
-      ) : null}
-
       <section className="py-6">
         <div className="flex items-baseline justify-between gap-3 border-b border-ink/20 pb-2">
           <h2 className="font-display text-[21px]">Goles y tarjetas</h2>
@@ -144,6 +120,30 @@ export default async function MatchPage({
           </p>
         )}
       </section>
+
+      {summary?.lineups ? (
+        <section className="border-t border-rule py-6">
+          <div className="flex items-baseline justify-between gap-3 border-b border-ink/20 pb-2">
+            <h2 className="font-display text-[21px]">Alineaciones</h2>
+            <span className="eyebrow">ESPN</span>
+          </div>
+          <div className="grid grid-cols-2 gap-5 pt-4">
+            {summary.lineups.map((lineup) => (
+              <div key={lineup.team} className="min-w-0">
+                <h3 className="truncate text-[12px] font-semibold">{lineup.team}</h3>
+                {lineup.formation ? <p className="mt-1 text-[11px] text-ink-faint">{lineup.formation}</p> : null}
+                <p className="eyebrow mt-4">Titulares</p>
+                <ul className="mt-2 space-y-1.5 text-[12px]">
+                  {lineup.starters.map((person) => <li key={`${person.number}-${person.name}`} className="flex gap-2"><span className="w-5 shrink-0 font-mono text-ink-faint">{person.number ?? "·"}</span><span className="min-w-0 truncate">{person.name}</span></li>)}
+                </ul>
+                {lineup.substitutes.length ? <><p className="eyebrow mt-4">Suplentes</p><ul className="mt-2 space-y-1.5 text-[12px]">{lineup.substitutes.map((person) => <li key={`${person.number}-${person.name}`} className="flex gap-2"><span className="w-5 shrink-0 font-mono text-ink-faint">{person.number ?? "·"}</span><span className="min-w-0 truncate">{person.name}</span></li>)}</ul></> : null}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : fixture.status !== "scheduled" ? (
+        <section className="border-t border-rule py-6"><h2 className="font-display text-[21px]">Alineaciones</h2><p className="mt-3 text-[13px] text-ink-faint">ESPN no ha publicado las alineaciones de este partido.</p></section>
+      ) : null}
     </main>
   );
 }
