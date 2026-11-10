@@ -2,6 +2,7 @@ import { applyFixtures, getSyncMeta } from "./db";
 import type { Fixture, LivePhase, MatchStatus, Stage } from "./types";
 import { COMPETITIONS } from "./competitions";
 import { PDFParse } from "pdf-parse";
+import { lineMatchesFixture } from "./team-names";
 
 /**
  * Datos reales desde ESPN para múltiples competiciones (Champions, La Liga,
@@ -239,22 +240,6 @@ function rfefCalendarUrl(code: string, year: number): string | null {
   return file ? `https://rfef.es/sites/default/files/${year}-06/${file}` : null;
 }
 
-function compactTeamName(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\b(ii|b)\b/g, "b")
-    .replace(/\b(ad|cd|ce|cf|fc|rc|sd|ud|real|club|de|del|la|los|y|deportivo|futbol|balompie)\b/g, "")
-    .replace(/[^a-z0-9]/g, "");
-}
-
-function rfefLineContainsTeam(line: string, team: string): boolean {
-  const compactLine = compactTeamName(line);
-  const compactTeam = compactTeamName(team);
-  return compactTeam.length >= 4 && compactLine.includes(compactTeam);
-}
-
 function parseRfefText(text: string): RfefMatch[] {
   const matches: RfefMatch[] = [];
   let matchday: number | null = null;
@@ -307,17 +292,27 @@ async function fetchRfefMatchdays(code: string, year: number): Promise<RfefMatch
 
 function applyRfefMatchdays(fixtures: Fixture[], matches: RfefMatch[]): boolean {
   let matched = 0;
+  const knownTeams = [...new Set(fixtures.flatMap((fixture) => [fixture.home, fixture.away]))];
   for (const fixture of fixtures) {
     const match = matches.find(
       (candidate) =>
-        rfefLineContainsTeam(candidate.line, fixture.home) &&
-        rfefLineContainsTeam(candidate.line, fixture.away),
+        // Exige exactamente dos clubes y el orden local/visitante. Rechaza
+        // texto aplanado de una jornada entera y no confunde ida y vuelta.
+        lineMatchesFixture(candidate.line, fixture.home, fixture.away, knownTeams),
     );
     if (!match) continue;
     fixture.matchday = match.matchday;
     matched += 1;
   }
-  return matched >= Math.ceil(fixtures.length * 0.8);
+  // Nunca afirmar que el calendario oficial se aplicó si algún encuentro
+  // quedó sin asociar: el fallback aproximado no debe mezclarse con jornadas
+  // oficiales en la misma temporada.
+  const complete = fixtures.length > 0 && matched === fixtures.length;
+  if (!complete) {
+    // Deshacer cualquier jornada parcial antes de que el caller elija fallback.
+    for (const fixture of fixtures) fixture.matchday = 0;
+  }
+  return complete;
 }
 
 function normalizedTeam(value: string): string {

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/lib/*.test.ts",
     "db:reset": "node scripts/reset-db.mjs",
     "predictions:load": "node scripts/load-predictions.mjs",
     "predictions:generate": "node scripts/generate-template.mjs",
@@ -30,6 +31,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
