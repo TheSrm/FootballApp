@@ -5,7 +5,7 @@ import { getCurrentPlayer } from "@/lib/auth";
 import { competitionName } from "@/lib/competitions";
 import { getFixtures, getGroupById, getGroupBySlug } from "@/lib/db";
 import { formatKickoff } from "@/lib/format";
-import type { Fixture, FixtureStatistics } from "@/lib/types";
+import type { Fixture, FixtureEvent, FixtureStatistics } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Partido · La Porra" };
 
@@ -33,13 +33,17 @@ export default async function MatchPage({
   const fixture = fixtures.find((item) => item.id === id);
   if (!fixture) notFound();
 
-  const group = query.g
-    ? await getGroupBySlug(query.g)
-    : player
-      ? await getGroupById(player.groupId)
-      : null;
+  const [group, summaryEvents] = await Promise.all([
+    query.g
+      ? getGroupBySlug(query.g)
+      : player
+        ? getGroupById(player.groupId)
+        : Promise.resolve(null),
+    loadSummaryEvents(fixture),
+  ]);
   const backHref = group ? `/g/${group.slug}` : "/";
   const status = matchStatus(fixture);
+  const events = summaryEvents ?? fixture.events ?? [];
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-14 pt-7">
@@ -85,11 +89,11 @@ export default async function MatchPage({
       <section className="py-6">
         <div className="flex items-baseline justify-between gap-3 border-b border-ink/20 pb-2">
           <h2 className="font-display text-[21px]">Goles y tarjetas</h2>
-          <span className="eyebrow">{fixture.events?.length ?? 0} eventos</span>
+          <span className="eyebrow">{events.length} eventos</span>
         </div>
-        {fixture.events?.length ? (
+        {events.length ? (
           <ol className="mt-2">
-            {fixture.events.map((event, index) => {
+            {events.map((event, index) => {
               const homeEvent = event.team === fixture.home;
               return (
                 <li key={`${event.kind}-${event.minute}-${index}`} className="grid grid-cols-[1fr_3rem_1fr] items-center border-b border-rule/60 py-2.5 text-[12px]">
@@ -164,20 +168,114 @@ function StatisticRow({
 
 function EventDescription({ event }: { event: NonNullable<Fixture["events"]>[number] }) {
   const isGoal = event.kind === "goal";
+  const label = event.kind === "goal-disallowed"
+    ? `Gol anulado${event.player ? ` · ${event.player}` : ""}`
+    : event.secondYellow
+      ? `Doble amarilla · ${event.player ?? "expulsión"}`
+      : event.player ?? (isGoal ? "Gol" : event.kind === "red-card" ? "Tarjeta roja" : "Tarjeta amarilla");
   return (
     <>
-      <span className="shrink-0">
-        {isGoal ? "⚽" : (
-          <span className={`inline-block h-3.5 w-2.5 rounded-[1px] align-middle ${event.kind === "red-card" ? "bg-signal" : "bg-[#e1b844]"}`} />
-        )}
+      <span className="inline-flex shrink-0 items-center gap-0.5" aria-hidden="true">
+        {isGoal || event.kind === "goal-disallowed" ? <BallMark crossed={event.kind === "goal-disallowed"} /> : null}
+        {event.secondYellow ? (
+          <>
+            <span className="h-3.5 w-2 rounded-[1px] bg-[#e1b844]" />
+            <span className="h-3.5 w-2 rounded-[1px] bg-[#e1b844]" />
+          </>
+        ) : event.kind === "red-card" ? (
+          <span className="h-3.5 w-2.5 rounded-[1px] bg-signal" />
+        ) : event.kind === "yellow-card" ? (
+          <span className="h-3.5 w-2.5 rounded-[1px] bg-[#e1b844]" />
+        ) : null}
       </span>
       <span className="min-w-0 truncate">
-        {event.player ?? (isGoal ? "Gol" : "Tarjeta")}
+        {label}
         {event.ownGoal ? " · p.p." : ""}
         {event.penalty ? " · pen." : ""}
       </span>
     </>
   );
+}
+
+function BallMark({ crossed }: { crossed: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" className="size-3.5" fill="none">
+      <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.4" />
+      <path d="m10 6 2.5 1.8-.95 2.95h-3.1L7.5 7.8 10 6Zm-2.5 1.8L5 7m6.5.8L15 7m-6.55 3.95L6 13m5.55-2.05L14 13m-4 0v3" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+      {crossed ? <path d="m4 16 12-12" stroke="#bd3f2a" strokeWidth="2" /> : null}
+    </svg>
+  );
+}
+
+type SummaryPlay = {
+  type?: { text?: string; type?: string };
+  text?: string;
+  shortText?: string;
+  clock?: { displayValue?: string };
+  scoringPlay?: boolean;
+  redCard?: boolean;
+  yellowCard?: boolean;
+  ownGoal?: boolean;
+  penaltyKick?: boolean;
+  team?: { displayName?: string };
+  participants?: Array<{ athlete?: { displayName?: string } }>;
+};
+
+async function loadSummaryEvents(fixture: Fixture): Promise<FixtureEvent[] | null> {
+  if (fixture.status === "scheduled") return null;
+  const eventId = fixture.id.match(/^espn-(\d+)$/)?.[1];
+  if (!eventId) return null;
+  try {
+    const response = await fetch(
+      `https://site.api.espn.com/apis/site/v2/sports/soccer/${encodeURIComponent(fixture.competition)}/summary?event=${eventId}`,
+      { next: { revalidate: 60 }, signal: AbortSignal.timeout(4000) },
+    );
+    if (!response.ok) return null;
+    const summary = await response.json() as {
+      keyEvents?: SummaryPlay[];
+      commentary?: Array<{ text?: string; time?: { displayValue?: string }; play?: SummaryPlay }>;
+    };
+    const plays = [...(summary.keyEvents ?? [])];
+    for (const note of summary.commentary ?? []) {
+      if (/\bgoal\b.*\b(disallowed|overturned|ruled out)\b|\b(disallowed|overturned|ruled out)\b.*\bgoal\b/i.test(note.text ?? "")) {
+        plays.push({ ...note.play, text: note.text, clock: note.play?.clock ?? note.time });
+      }
+    }
+    if (plays.length === 0) return null;
+    const events = plays.flatMap((play): FixtureEvent[] => {
+      const type = `${play.type?.text ?? ""} ${play.type?.type ?? ""}`.toLowerCase();
+      const text = play.text ?? play.shortText ?? "";
+      const disallowedGoal = /\bgoal\b.*\b(disallowed|overturned|ruled out)\b|\b(disallowed|overturned|ruled out)\b.*\bgoal\b/i.test(`${type} ${text}`);
+      const secondYellow = /second yellow|second caution/i.test(text);
+      const kind = disallowedGoal
+        ? "goal-disallowed"
+        : play.scoringPlay || /\b(goal|own goal|penalty - scored)\b/.test(type)
+          ? "goal"
+          : play.redCard || type.includes("red-card") || type.includes("red card")
+            ? "red-card"
+            : play.yellowCard || type.includes("yellow-card") || type.includes("yellow card")
+              ? "yellow-card"
+              : null;
+      if (!kind || !play.team?.displayName) return [];
+      return [{
+        kind,
+        minute: play.clock?.displayValue ?? null,
+        player: play.participants?.[0]?.athlete?.displayName ?? null,
+        team: play.team.displayName,
+        ownGoal: play.ownGoal ?? /own goal/i.test(type),
+        penalty: play.penaltyKick ?? /penalty/i.test(type),
+        secondYellow: kind === "red-card" && secondYellow,
+        description: kind === "goal-disallowed" ? text : undefined,
+      }];
+    });
+    const deduplicated = new Map(events.map((event) => [
+      `${event.kind}|${event.minute}|${event.team}|${event.player ?? ""}`,
+      event,
+    ]));
+    return [...deduplicated.values()];
+  } catch {
+    return null;
+  }
 }
 
 function matchdayName(fixture: Fixture): string {

@@ -156,8 +156,7 @@ function toFixture(event: EspnEvent, competition: string): Fixture | null {
     (comp?.competitors ?? []).map((competitor) => [competitor.team?.id ?? "", competitor.team?.displayName ?? ""]),
   );
   const events: FixtureEvent[] = (comp?.details ?? []).flatMap((detail) => {
-    const type = detail.type?.text?.toLowerCase() ?? "";
-    const kind = detail.scoringPlay || (type.includes("goal") && !type.includes("missed"))
+    const kind = detail.scoringPlay
       ? "goal"
       : detail.redCard
         ? "red-card"
