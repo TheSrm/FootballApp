@@ -349,4 +349,11 @@ export const MIGRATIONS: Migration[] = [
       alter table fixtures add column if not exists events jsonb not null default '[]'::jsonb;
     `,
   },
+  {
+    // Estadísticas comparativas del partido publicadas por ESPN.
+    version: "012_fixture_statistics",
+    sql: `
+      alter table fixtures add column if not exists statistics jsonb;
+    `,
+  },
 ];

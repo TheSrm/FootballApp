@@ -1,5 +1,5 @@
 ﻿import { applyFixtures, getSyncMeta } from "./db";
-import type { Fixture, FixtureEvent, LivePhase, MatchStatus, Stage } from "./types";
+import type { Fixture, FixtureEvent, FixtureStatistics, LivePhase, MatchStatus, Stage } from "./types";
 import { COMPETITIONS } from "./competitions";
 import { isSpanishLeague, loadCalendar, officialMatchday } from "./laliga-matchdays";
 
@@ -46,6 +46,7 @@ type EspnEvent = {
         abbreviation?: string;
         logo?: string;
       };
+      statistics?: Array<{ name?: string; displayValue?: string }>;
     }>;
     details?: Array<{
       type?: { text?: string };
@@ -174,6 +175,27 @@ function toFixture(event: EspnEvent, competition: string): Fixture | null {
       penalty: detail.penaltyKick ?? false,
     }];
   });
+  const toTeamStatistics = (homeAway: "home" | "away") => {
+    const values = comp?.competitors?.find((competitor) => competitor.homeAway === homeAway)?.statistics ?? [];
+    const read = (name: string): number | null => {
+      const value = values.find((stat) => stat.name === name)?.displayValue;
+      if (!value) return null;
+      const parsed = Number(value.replace("%", ""));
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+    return {
+      possession: read("possessionPct"),
+      shots: read("totalShots"),
+      shotsOnTarget: read("shotsOnTarget"),
+      corners: read("wonCorners"),
+      fouls: read("foulsCommitted"),
+    };
+  };
+  const teamStatistics = { home: toTeamStatistics("home"), away: toTeamStatistics("away") };
+  const statistics: FixtureStatistics | null = Object.values(teamStatistics.home).some((value) => value !== null) ||
+    Object.values(teamStatistics.away).some((value) => value !== null)
+    ? teamStatistics
+    : null;
 
   return {
     id: `espn-${event.id}`,
@@ -196,6 +218,7 @@ function toFixture(event: EspnEvent, competition: string): Fixture | null {
     liveClock: live.clock,
     livePhase: live.phase,
     events,
+    statistics,
   };
 }
 

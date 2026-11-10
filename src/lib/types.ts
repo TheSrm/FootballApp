@@ -71,6 +71,23 @@ export type FixtureEvent = {
   penalty: boolean;
 };
 
+export type FixtureStatistics = {
+  home: {
+    possession: number | null;
+    shots: number | null;
+    shotsOnTarget: number | null;
+    corners: number | null;
+    fouls: number | null;
+  };
+  away: {
+    possession: number | null;
+    shots: number | null;
+    shotsOnTarget: number | null;
+    corners: number | null;
+    fouls: number | null;
+  };
+};
+
 export type Fixture = {
   id: string;
   /** Código ESPN de la competición. */
@@ -95,6 +112,7 @@ export type Fixture = {
   liveClock: string | null;
   livePhase: LivePhase | null;
   events?: FixtureEvent[];
+  statistics?: FixtureStatistics | null;
 };
 
 export type Prediction = {

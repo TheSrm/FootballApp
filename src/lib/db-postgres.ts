@@ -4,6 +4,7 @@ import type {
   DataSource,
   Fixture,
   FixtureEvent,
+  FixtureStatistics,
   Group,
   LivePhase,
   MatchStatus,
@@ -170,6 +171,7 @@ type FixtureRow = {
   live_clock: string | null;
   live_phase: LivePhase | null;
   events: FixtureEvent[] | null;
+  statistics: FixtureStatistics | null;
 };
 
 type PredictionRow = {
@@ -235,6 +237,7 @@ function toFixture(row: FixtureRow): Fixture {
     liveClock: row.live_clock,
     livePhase: row.live_phase,
     events: row.events ?? [],
+    statistics: row.statistics ?? null,
   };
 }
 
@@ -742,7 +745,7 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
 
   const values: unknown[] = [];
   const tuples = fixtures.map((fixture, index) => {
-     const base = index * 18;
+     const base = index * 19;
     const param = (offset: number) => `$${base + offset}`;
     values.push(
       fixture.id,
@@ -763,8 +766,9 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
       fixture.liveClock,
       fixture.livePhase,
       JSON.stringify(fixture.events ?? []),
+      JSON.stringify(fixture.statistics ?? null),
     );
-     return `(${Array.from({ length: 17 }, (_, i) => param(i + 1)).join(", ")}, ${param(18)}::jsonb)`;
+     return `(${Array.from({ length: 17 }, (_, i) => param(i + 1)).join(", ")}, ${param(18)}::jsonb, ${param(19)}::jsonb)`;
   });
 
   await client.query(
@@ -772,7 +776,7 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
         id, competition, matchday, stage, leg, home, away,
        home_abbr, away_abbr, home_logo, away_logo,
        kickoff, status, home_score, away_score,
-        live_clock, live_phase, events
+        live_clock, live_phase, events, statistics
      ) values ${tuples.join(", ")}
      on conflict (id) do update set
        competition = excluded.competition,
@@ -792,6 +796,7 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
         live_clock = excluded.live_clock,
         live_phase = excluded.live_phase,
         events = excluded.events,
+        statistics = excluded.statistics,
        updated_at = now()`,
     values,
   );

@@ -126,6 +126,7 @@ async function GroupContent({
     return {
       id: fixture.id,
       competition: fixture.competition,
+      statistics: fixture.statistics ?? null,
       matchday: fixture.matchday,
       stage: fixture.stage,
       leg: fixture.leg,
@@ -345,6 +346,7 @@ async function GroupContent({
                     : fixture
                 }
                 matchdayLabel={upcomingMode ? upcomingMatchdayLabel(fixture, group.competitions.length > 1) : undefined}
+                detailsHref={`/partido/${encodeURIComponent(fixture.id)}?g=${group.slug}`}
                 hideResult={hideResult}
                 readOnly={isViewingOther}
               />

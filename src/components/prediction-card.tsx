@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { savePrediction } from "@/lib/actions";
-import type { FixtureEvent } from "@/lib/types";
+import type { FixtureEvent, FixtureStatistics } from "@/lib/types";
 
 export type FixtureView = {
   id: string;
   competition: string;
+  statistics: FixtureStatistics | null;
   matchday: number;
   stage: "league-phase" | "knockout-round-playoffs" | "round-of-16" | "quarterfinals" | "semifinals" | "final";
   leg: 1 | 2 | null;
@@ -133,11 +135,13 @@ function PointsStamp({ points }: { points: number | null }) {
 export function PredictionCard({
   fixture,
   matchdayLabel,
+  detailsHref,
   hideResult = false,
   readOnly = false,
 }: {
   fixture: FixtureView;
   matchdayLabel?: string;
+  detailsHref: string;
   hideResult?: boolean;
   readOnly?: boolean;
 }) {
@@ -265,9 +269,9 @@ export function PredictionCard({
         {rows.map((row) => {
           const real =
             row.side === "home" ? fixture.homeScore : fixture.awayScore;
-          const rowEvents = hideResult
-            ? []
-            : fixture.events.filter((event) => event.team === row.name);
+          const visibleRedCards = fixture.status !== "scheduled" && !hideResult
+            ? fixture.events.filter((event) => event.kind === "red-card" && event.team === row.name)
+            : [];
           const lockedValue = saved
             ? row.side === "home"
               ? saved.home
@@ -282,35 +286,20 @@ export function PredictionCard({
               <Crest src={row.logo} abbr={row.abbr} name={row.name} />
               <div className="min-w-0 flex-1">
                 <p
-                  className={`truncate text-[13.5px] ${
+                  className={`flex min-w-0 items-center gap-1.5 text-[13.5px] ${
                     row.leads ? "font-bold" : "font-medium"
                   }`}
                 >
-                  {row.name}
+                  <span className="truncate">{row.name}</span>
+                  {visibleRedCards.map((event, index) => (
+                    <span
+                      key={`red-${event.minute}-${index}`}
+                      aria-label={`Tarjeta roja${event.player ? ` para ${event.player}` : ""}`}
+                      title={`Tarjeta roja${event.player ? ` para ${event.player}` : ""}`}
+                      className="h-3.5 w-2.5 shrink-0 rounded-[1px] bg-signal"
+                    />
+                  ))}
                 </p>
-                {rowEvents.length > 0 ? (
-                  <ul className="mt-0.5 space-y-0.5">
-                    {rowEvents.map((event, index) => (
-                      <li key={`${event.kind}-${event.minute}-${index}`} className="flex min-w-0 items-center gap-1.5 text-[10px] leading-tight text-ink-soft">
-                        <span className="w-7 shrink-0 font-mono tabular-nums text-ink-faint">
-                          {event.minute ?? "–"}
-                        </span>
-                        {event.kind === "goal" ? (
-                          <span aria-label="Gol" title="Gol">⚽</span>
-                        ) : (
-                          <span
-                            aria-label={event.kind === "red-card" ? "Tarjeta roja" : "Tarjeta amarilla"}
-                            title={event.kind === "red-card" ? "Tarjeta roja" : "Tarjeta amarilla"}
-                            className={`h-3 w-2 shrink-0 rounded-[1px] ${event.kind === "red-card" ? "bg-signal" : "bg-[#e1b844]"}`}
-                          />
-                        )}
-                        <span className="min-w-0 truncate">{event.player ?? (event.kind === "goal" ? "Gol" : "Tarjeta")}</span>
-                        {event.ownGoal ? <span className="shrink-0 text-ink-faint">p.p.</span> : null}
-                        {event.penalty ? <span className="shrink-0 text-ink-faint">pen.</span> : null}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
               </div>
 
               {editable ? (
@@ -348,6 +337,9 @@ export function PredictionCard({
         {finished && !hideResult ? (
           <PointsStamp points={fixture.points} />
         ) : null}
+        <Link href={detailsHref} className="eyebrow shrink-0 transition hover:text-ink">
+          Ver partido →
+        </Link>
       </footer>
 
     </article>
