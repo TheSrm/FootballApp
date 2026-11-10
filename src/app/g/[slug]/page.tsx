@@ -226,53 +226,51 @@ async function GroupContent({
 
       </header>
 
-      {isAll && !retroMode && !upcomingMode ? (
-        <nav className="mt-6 border-b border-rule pb-2">
-          <Link
-            href={`/g/${group.slug}?j=proximos&comp=all`}
-            scroll={false}
-            className="eyebrow transition hover:text-ink"
-          >
-            Próximos partidos de todas las competiciones →
-          </Link>
-        </nav>
-      ) : null}
-
-      {(!isAll || upcomingMode) && !retroMode ? (
-      <section className="mt-6">
-        {group.competitions.length > 1 ? (
-          <nav className="-mx-5 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {!retroMode ? (
+        <nav className="-mx-5 mt-6 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {group.competitions.length > 1 ? (
             <Link
-              href={`/g/${group.slug}?comp=all${retroMode ? "&modo=retro" : ""}`}
+              href={`/g/${group.slug}?comp=all`}
               scroll={false}
               className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
-                isAll
+                isAll && !upcomingMode
                   ? "border-ink text-ink"
                   : "border-transparent text-ink-faint hover:text-ink-soft"
               }`}
             >
               Todas
             </Link>
-            {group.competitions.map((comp) => {
-              const active = comp === selectedComp;
-              return (
-                <Link
-                  key={comp}
-                  href={`/g/${group.slug}?comp=${comp}`}
-                  scroll={false}
-                  className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
-                    active
-                      ? "border-ink text-ink"
-                      : "border-transparent text-ink-faint hover:text-ink-soft"
-                  }`}
-                >
-                  {competitionName(comp)}
-                </Link>
-              );
-            })}
-          </nav>
-        ) : null}
+          ) : null}
+          {group.competitions.map((comp) => (
+            <Link
+              key={comp}
+              href={`/g/${group.slug}?comp=${comp}`}
+              scroll={false}
+              className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
+                !upcomingMode && selectedComp === comp
+                  ? "border-ink text-ink"
+                  : "border-transparent text-ink-faint hover:text-ink-soft"
+              }`}
+            >
+              {competitionName(comp)}
+            </Link>
+          ))}
+          <Link
+            href={`/g/${group.slug}?j=proximos&comp=all`}
+            scroll={false}
+            className={`-mb-px shrink-0 border-b-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
+              upcomingMode
+                ? "border-ink text-ink"
+                : "border-transparent text-ink-faint hover:text-ink-soft"
+            }`}
+          >
+            Próximos
+          </Link>
+        </nav>
+      ) : null}
 
+      {(!isAll || upcomingMode) && !retroMode ? (
+      <section className="mt-6">
         <div className="mt-4 flex items-baseline justify-between">
           <h2 className="font-display text-[19px]">
             {isViewingOther
