@@ -356,6 +356,12 @@ async function syncCompetition(code: string, year: number): Promise<Fixture[]> {
       console.warn(`[sync] no se pudieron obtener las jornadas oficiales de ${code}:`, error instanceof Error ? error.message : error);
     }
   }
+
+  if (code === "esp.1" || code === "esp.2") {
+    throw new Error(
+      `No se pudo validar el calendario oficial de ${code}; se cancela la sincronización para no asignar jornadas aproximadas.`,
+    );
+  }
   return groupMatchdays(fixtures);
 }
 
@@ -364,7 +370,10 @@ async function runSync(): Promise<SyncResult> {
   try {
     const allFixtures: Fixture[] = [];
     for (const comp of COMPETITIONS) {
-      const fixtures = await syncCompetition(comp.code, year).catch(() => [] as Fixture[]);
+      const fixtures = await syncCompetition(comp.code, year);
+      if (fixtures.length === 0) {
+        throw new Error(`ESPN no devolvió partidos para ${comp.code} en la temporada ${year}/${year + 1}.`);
+      }
       allFixtures.push(...fixtures);
     }
 

@@ -29,6 +29,10 @@ test("handles other common official-name differences", () => {
   assert.equal(sameTeamName("Racing Santander", "Real Racing Club de Santander"), true);
   assert.equal(sameTeamName("Real Sociedad", "Real Sociedad de Fútbol"), true);
   assert.equal(sameTeamName("Deportivo", "RC Deportivo"), true);
+  assert.equal(sameTeamName("Alavés", "Deportivo Alavés"), true);
+  assert.equal(sameTeamName("Rayo Vallecano", "Rayo Vallecano de Madrid"), true);
+  assert.equal(sameTeamName("Osasuna", "Club Atlético Osasuna"), true);
+  assert.equal(sameTeamName("Celta Vigo", "RC Celta de Vigo"), true);
 });
 
 test("a flattened jornada cannot claim a team pairing that is not a match row", () => {
@@ -44,4 +48,18 @@ test("preserves home/away order to distinguish the return fixture", () => {
   const teams = ["Atlético Madrid", "Barcelona", "Espanyol", "Sevilla"];
   assert.equal(lineMatchesFixture(row, "Atlético Madrid", "Barcelona", teams), true);
   assert.equal(lineMatchesFixture(row, "Barcelona", "Atlético Madrid", teams), false);
+});
+
+test("does not treat Real Madrid as the Madrid token inside Atlético Madrid", () => {
+  const knownTeams = ["Atlético Madrid", "Málaga", "Real Madrid", "Real Sociedad"];
+  assert.equal(
+    lineMatchesFixture(
+      "Club Atlético de Madrid Málaga CF",
+      "Atlético Madrid",
+      "Málaga",
+      knownTeams,
+    ),
+    true,
+  );
+  assert.equal(sameTeamName("Atlético Madrid", "Real Madrid"), false);
 });

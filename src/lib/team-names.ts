@@ -8,17 +8,26 @@ export function normalizeTeamName(name: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    // Nombres oficiales completos que ESPN publica abreviados (y viceversa).
+    // Aplicar estas equivalencias antes de retirar prefijos genéricos evita
+    // que los apodos/sufijos geográficos rompan la identidad del equipo.
+    .replace(/\brcd\s+espanyol\s+de\s+barcelona\b/g, "espanyol")
+    .replace(/\breal\s+racing\s+club\s+de\s+santander\b/g, "racing santander")
+    .replace(/\brayo\s+vallecano\s+de\s+madrid\b/g, "rayo vallecano")
+    .replace(/\bdeportivo\s+alaves\b/g, "alaves")
+    .replace(/\bclub\s+atletico\s+osasuna\b/g, "osasuna")
+    .replace(/\breal\s+sociedad\s+de\s+futbol\b/g, "real sociedad")
+    .replace(/\breal\s+betis\s+balompie\b/g, "real betis")
+    .replace(/\brc\s+celta\s+de\s+vigo\b/g, "celta vigo")
+    .replace(/\breal\s+sporting\s+de\s+gijon\b/g, "sporting gijon")
     .replace(/\bf\s*c\b/g, "fc")
     .replace(/\br\s*c\b/g, "rc")
     .replace(/\bs\s*d\b/g, "sd")
     .replace(/\bu\s*d\b/g, "ud")
-    .replace(/\b(ii|b)\b/g, "b")
-    // Barcelona forma parte del nombre legal del Espanyol, pero no de su
-    // identidad. La transformación por secuencia no afecta al FC Barcelona.
-    .replace(/\bespanyol\s+de\s+barcelona\b/g, "espanyol");
+    .replace(/\b(ii|b)\b/g, "b");
 
   return normalized
-    .replace(/\b(ad|cd|ce|cf|fc|rc|sd|ud|real|club|de|del|la|los|y|futbol|balompie)\b/g, " ")
+    .replace(/\b(ad|cd|ce|cf|fc|rc|sd|ud|club|de|del|la|los|y|futbol|balompie)\b/g, " ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
     .replace(/\s+/g, " ");
