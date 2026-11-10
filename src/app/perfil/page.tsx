@@ -6,7 +6,6 @@ import { SpoilerToggle } from "@/components/spoiler-toggle";
 import { forgetGoogleAction } from "@/lib/actions";
 import { getCurrentPlayer, readIdentity, readNoSpoilers } from "@/lib/auth";
 import { getGroupById } from "@/lib/db";
-import { competitionName } from "@/lib/competitions";
 import { isGoogleEnabled } from "@/lib/google";
 
 export const metadata: Metadata = { title: "Tu perfil · La Porra" };
@@ -23,15 +22,14 @@ export default async function ProfilePage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-5 py-8 sm:py-12">
-      <header className="flex items-baseline justify-between gap-3 border-b border-ink/20 pb-2">
+      <header className="border-b border-ink/20 pb-2">
         <Link href={group ? `/g/${group.slug}` : "/"} className="eyebrow transition hover:text-ink">
-          {group ? group.name : "La Porra"}
+          ← {group ? "Volver a la liga" : "Volver a portada"}
         </Link>
-        <span className="eyebrow">Perfil</span>
       </header>
 
-      <section className="border-b border-rule py-7">
-        <div className="flex items-center gap-4">
+      <section className="flex flex-col items-center border-b border-rule py-7 text-center">
+        <div className="flex flex-col items-center gap-3">
           {identity?.picture ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={identity.picture} alt="" width={48} height={48} className="size-12 rounded-full" />
@@ -41,6 +39,7 @@ export default async function ProfilePage() {
             </span>
           )}
           <div className="min-w-0">
+            <p className="eyebrow mb-2">Tu perfil</p>
             <h1 className="font-display text-[27px] leading-tight">{player?.name ?? identity?.name ?? "Tu perfil"}</h1>
             {identity ? (
               <p className="mt-1 truncate text-[12px] text-ink-soft">{identity.email}</p>
@@ -49,15 +48,6 @@ export default async function ProfilePage() {
             )}
           </div>
         </div>
-        {player && group ? (
-          <div className="mt-5 border-l-2 border-rule pl-3">
-            <p className="eyebrow">Jugando en</p>
-            <Link href={`/g/${group.slug}`} className="mt-1 inline-block font-display text-[18px] transition hover:text-signal">
-              {group.name}
-            </Link>
-            <p className="mt-0.5 text-[12px] text-ink-soft">{group.competitions.map(competitionName).join(" · ")}</p>
-          </div>
-        ) : null}
       </section>
 
       <section className="border-b border-rule py-6">

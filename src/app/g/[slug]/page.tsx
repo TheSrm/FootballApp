@@ -189,40 +189,33 @@ async function GroupContent({
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-14 pt-7">
       <LiveRefresh live={live} />
       <header className="border-b border-ink/20 pb-4">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <Link href="/" className="eyebrow transition hover:text-ink">
             La Porra · Champions
           </Link>
-          <ShareButton
-            path={`/g/${group.slug}`}
-            title={`Únete a ${group.name} en La Porra`}
-          />
+          <div className="flex items-center gap-3">
+            <ShareButton
+              path={`/g/${group.slug}`}
+              title={`Únete a ${group.name} en La Porra`}
+            />
+            <Link href="/perfil" className="link-btn gap-1.5" aria-label="Ir a tu perfil" title="Tu perfil">
+              {me.avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={me.avatar} alt="" width={20} height={20} className="size-5 rounded-full" />
+              ) : (
+                <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full border border-rule font-mono text-[10px] text-ink-soft">
+                  {me.name.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              Perfil
+            </Link>
+          </div>
         </div>
 
-        <h1 className="mt-3 font-display text-[32px] leading-[1.02] tracking-tight sm:text-[38px]">
+        <h1 className="mt-5 text-center font-display text-[32px] leading-[1.02] tracking-tight sm:text-[38px]">
           {group.name}
         </h1>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-soft">
-          <span>{group.competitions.map(competitionName).join(" · ")}</span>
-          <span aria-hidden="true" className="text-ink-faint">·</span>
-          <span>{players.length} {players.length === 1 ? "jugador" : "jugadores"}</span>
-        </p>
 
-        <div className="mt-3 border-t border-rule pt-2.5 text-[12px] text-ink-soft">
-          <Link href="/perfil" className="inline-flex max-w-full items-center gap-1.5 transition hover:text-ink">
-            {me.avatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={me.avatar}
-                alt=""
-                width={18}
-                height={18}
-                className="size-[18px] shrink-0 rounded-full"
-              />
-            ) : null}
-            Juegas como <b className="font-medium text-ink">{me.name}</b>
-          </Link>
-        </div>
       </header>
 
       {!isAll && !retroMode ? (
