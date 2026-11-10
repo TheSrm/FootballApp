@@ -210,8 +210,8 @@ function EventDescription({ event }: { event: NonNullable<Fixture["events"]>[num
 function FootballEventIcon({ crossed, penalty }: { crossed: boolean; penalty: boolean }) {
   return (
     <svg
-      viewBox="0 0 24 24"
-      className="size-4 text-ink-soft"
+      viewBox="-1 -1 26 26"
+      className="size-[18px] shrink-0 overflow-visible text-ink-soft"
       fill="none"
       aria-hidden="true"
     >
@@ -298,8 +298,8 @@ async function loadSummaryEvents(fixture: Fixture): Promise<FixtureEvent[] | nul
     const withoutOverturnedGoalDuplicates = events.filter((event) =>
       event.kind !== "goal" || !disallowed.some((overturned) =>
         overturned.team === event.team &&
-        overturned.player === event.player &&
-        overturned.minute === event.minute,
+        ((overturned.player && event.player && normalizeName(overturned.player) === normalizeName(event.player)) ||
+          (overturned.minute !== null && event.minute !== null && minuteNumber(overturned.minute) === minuteNumber(event.minute))),
       ),
     );
     const deduplicated = new Map(withoutOverturnedGoalDuplicates.map((event) => [
@@ -310,6 +310,15 @@ async function loadSummaryEvents(fixture: Fixture): Promise<FixtureEvent[] | nul
   } catch {
     return null;
   }
+}
+
+function normalizeName(name: string): string {
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
+}
+
+function minuteNumber(minute: string | null): number | null {
+  const value = minute?.match(/\d+/)?.[0];
+  return value ? Number(value) : null;
 }
 
 function matchdayName(fixture: Fixture): string {
