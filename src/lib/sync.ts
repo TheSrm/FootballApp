@@ -1,6 +1,7 @@
 ﻿import { applyFixtures, getSyncMeta } from "./db";
 import type { Fixture, LivePhase, MatchStatus, Stage } from "./types";
 import { COMPETITIONS } from "./competitions";
+import { isSpanishLeague, loadCalendar, officialMatchday } from "./laliga-matchdays";
 
 /**
  * Datos reales desde ESPN para múltiples competiciones (Champions, La Liga,
@@ -39,6 +40,7 @@ type EspnEvent = {
       homeAway?: string;
       score?: string;
       team?: {
+        id?: string;
         displayName?: string;
         shortDisplayName?: string;
         abbreviation?: string;
@@ -199,7 +201,7 @@ function groupMatchdays(fixtures: Fixture[]): Fixture[] {
 async function syncCompetition(code: string, year: number): Promise<Fixture[]> {
   const [current, next] = await Promise.all([
     fetchYear(code, year),
-    fetchYear(code, year + 1).catch(() => [] as EspnEvent[]),
+    fetchYear(code, year + 1),
   ]);
 
   const events = [...current, ...next].filter(
@@ -207,19 +209,42 @@ async function syncCompetition(code: string, year: number): Promise<Fixture[]> {
   );
   if (events.length === 0) return [];
 
-  return groupMatchdays(
-    events.map((e) => toFixture(e, code)).filter((f): f is Fixture => f !== null),
-  );
+  if (!isSpanishLeague(code)) {
+    return groupMatchdays(events.map((e) => toFixture(e, code)).filter((f): f is Fixture => f !== null));
+  }
+
+  const calendar = await loadCalendar(code, year);
+  const fixtures: Fixture[] = [];
+  const assigned = new Set<string>();
+  for (const event of new Map(events.map(event => [event.id, event])).values()) {
+    const fixture = toFixture(event, code);
+    if (!fixture) throw new Error(`Partido ESPN incompleto para ${code}: ${event.id}`);
+    const competitors = event.competitions?.[0]?.competitors;
+    const homeId = competitors?.find(c => c.homeAway === "home")?.team?.id;
+    const awayId = competitors?.find(c => c.homeAway === "away")?.team?.id;
+    if (fixture.leg !== null) throw new Error(`Eliminatoria LaLiga todavía no configurada: ${fixture.home} - ${fixture.away}`);
+    fixture.matchday = officialMatchday(calendar, homeId ?? "", awayId ?? "");
+    const pairing = `${homeId}:${awayId}`;
+    if (assigned.has(pairing)) throw new Error(`Cruce ESPN repetido para ${code}; revisa las eliminatorias`);
+    assigned.add(pairing);
+    fixtures.push(fixture);
+  }
+  const expected = calendar.reduce((total, round) => total + round.matches.length, 0);
+  if (fixtures.length !== expected) throw new Error(`Calendario ESPN incompleto para ${code}: ${fixtures.length}/${expected}`);
+  return fixtures;
 }
 
 async function runSync(): Promise<SyncResult> {
   const year = seasonYear();
   try {
-    const allFixtures: Fixture[] = [];
-    for (const comp of COMPETITIONS) {
-      const fixtures = await syncCompetition(comp.code, year).catch(() => [] as Fixture[]);
-      allFixtures.push(...fixtures);
-    }
+    const competitions = await Promise.all(COMPETITIONS.map(async (comp) => {
+      // No guardar un calendario parcial: el backend JSON elimina los pronósticos
+      // de los partidos ausentes. Fallar antes de escribir protege los existentes.
+      const fixtures = await syncCompetition(comp.code, year);
+      if (fixtures.length === 0) throw new Error(`ESPN no devolvió partidos para ${comp.code}`);
+      return fixtures;
+    }));
+    const allFixtures = competitions.flat();
 
     if (allFixtures.length === 0) {
       return { ok: false, error: `ESPN no devolvió partidos para la temporada ${year}/${year + 1}.` };

@@ -54,9 +54,25 @@ cuartos, semis y final), horarios, estado (programado / en juego / final) y
 marcador. Los pronósticos se conservan porque cada partido tiene un id estable
 de ESPN.
 
-Para LaLiga y LaLiga Hypermotion, ESPN no publica el número de jornada en su
-respuesta. La aplicación agrupa localmente los partidos por intervalos de tres
-días y limita el tamaño de cada jornada.
+Para Primera y Hypermotion, las jornadas se obtienen del calendario JSON que
+publica la web oficial de LaLiga. Los cruces se emparejan con ESPN mediante
+identidades explícitas de equipos y orden local/visitante, no mediante fechas.
+ESPN conserva horarios, resultados, directo e identificadores de pronósticos.
+
+La temporada 2026/27 incluye un respaldo validado en
+`src/lib/data/laliga-2026.json` (380 y 462 partidos). Si LaLiga no responde o
+devuelve un calendario inválido, se usa ese respaldo. No se inventan jornadas.
+Los calendarios ESPN incompletos o cruces desconocidos cancelan la escritura,
+conservando el calendario y los pronósticos anteriores.
+
+- `npm run calendar:refresh`: regenera el respaldo desde LaLiga, validándolo.
+- `npm run calendar:verify`: contrasta el respaldo con ESPN sin acceder a la BD.
+- El ID LaLiga `102` corresponde a 2026/27. Antes de cambiar de temporada hay
+  que configurar el nuevo ID, revisar equipos y generar su respaldo.
+- Los playoffs de Hypermotion aún no están integrados; las plazas «por
+  determinar» no se convierten en partidos. Champions mantiene el agrupador ESPN.
+- El acceso técnico sin API key no constituye una licencia abierta: revisar
+  las condiciones de uso de LaLiga antes de reutilizar sus datos públicamente.
 
 ## Login con Google
 

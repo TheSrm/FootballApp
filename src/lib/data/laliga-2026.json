@@ -1,0 +1,4619 @@
+{
+  "season": 2026,
+  "calendars": {
+    "esp.1": [
+      {
+        "gameweek_week": 1,
+        "matches": [
+          {
+            "match_id": 102249,
+            "local_slug": "d-alaves",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102250,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102251,
+            "local_slug": "rc-celta",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102252,
+            "local_slug": "rc-deportivo",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102253,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102254,
+            "local_slug": "fc-barcelona",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102255,
+            "local_slug": "r-racing-club",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102256,
+            "local_slug": "real-madrid",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102257,
+            "local_slug": "sevilla-fc",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102258,
+            "local_slug": "valencia-cf",
+            "away_slug": "real-betis"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 2,
+        "matches": [
+          {
+            "match_id": 102259,
+            "local_slug": "athletic-club",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102260,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102261,
+            "local_slug": "real-betis",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102262,
+            "local_slug": "elche-c-f",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102263,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102264,
+            "local_slug": "getafe-cf",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102265,
+            "local_slug": "malaga-cf",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102266,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102267,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102268,
+            "local_slug": "valencia-cf",
+            "away_slug": "rc-celta"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 3,
+        "matches": [
+          {
+            "match_id": 102269,
+            "local_slug": "d-alaves",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102270,
+            "local_slug": "rc-celta",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102271,
+            "local_slug": "rc-deportivo",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102272,
+            "local_slug": "fc-barcelona",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102273,
+            "local_slug": "levante-ud",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102274,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102275,
+            "local_slug": "r-racing-club",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102276,
+            "local_slug": "real-madrid",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102277,
+            "local_slug": "real-sociedad",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102278,
+            "local_slug": "sevilla-fc",
+            "away_slug": "atletico-de-madrid"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 4,
+        "matches": [
+          {
+            "match_id": 102279,
+            "local_slug": "d-alaves",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102280,
+            "local_slug": "athletic-club",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102281,
+            "local_slug": "real-betis",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102282,
+            "local_slug": "elche-c-f",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102283,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102284,
+            "local_slug": "getafe-cf",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102285,
+            "local_slug": "malaga-cf",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102286,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102287,
+            "local_slug": "valencia-cf",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102288,
+            "local_slug": "villarreal-cf",
+            "away_slug": "rc-deportivo"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 5,
+        "matches": [
+          {
+            "match_id": 102289,
+            "local_slug": "athletic-club",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102290,
+            "local_slug": "rc-celta",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102291,
+            "local_slug": "getafe-cf",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102292,
+            "local_slug": "levante-ud",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102293,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102294,
+            "local_slug": "r-racing-club",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102295,
+            "local_slug": "real-madrid",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102296,
+            "local_slug": "real-sociedad",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102297,
+            "local_slug": "sevilla-fc",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102298,
+            "local_slug": "villarreal-cf",
+            "away_slug": "real-betis"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 6,
+        "matches": [
+          {
+            "match_id": 102299,
+            "local_slug": "d-alaves",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102300,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102301,
+            "local_slug": "real-betis",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102302,
+            "local_slug": "rc-deportivo",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102303,
+            "local_slug": "elche-c-f",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102304,
+            "local_slug": "fc-barcelona",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102305,
+            "local_slug": "levante-ud",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102306,
+            "local_slug": "malaga-cf",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102307,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102308,
+            "local_slug": "real-sociedad",
+            "away_slug": "rc-celta"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 7,
+        "matches": [
+          {
+            "match_id": 102309,
+            "local_slug": "athletic-club",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102310,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102311,
+            "local_slug": "rc-celta",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102312,
+            "local_slug": "rc-deportivo",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102313,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102314,
+            "local_slug": "getafe-cf",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102315,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102316,
+            "local_slug": "sevilla-fc",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102317,
+            "local_slug": "valencia-cf",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102318,
+            "local_slug": "villarreal-cf",
+            "away_slug": "levante-ud"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 8,
+        "matches": [
+          {
+            "match_id": 102319,
+            "local_slug": "d-alaves",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102320,
+            "local_slug": "real-betis",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102321,
+            "local_slug": "elche-c-f",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102322,
+            "local_slug": "fc-barcelona",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102323,
+            "local_slug": "levante-ud",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102324,
+            "local_slug": "malaga-cf",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102325,
+            "local_slug": "r-racing-club",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102326,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102327,
+            "local_slug": "real-madrid",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102328,
+            "local_slug": "real-sociedad",
+            "away_slug": "rc-deportivo"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 9,
+        "matches": [
+          {
+            "match_id": 102329,
+            "local_slug": "real-betis",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102330,
+            "local_slug": "rc-celta",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102331,
+            "local_slug": "rc-deportivo",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102332,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102333,
+            "local_slug": "getafe-cf",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102334,
+            "local_slug": "malaga-cf",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102335,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102336,
+            "local_slug": "real-madrid",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102337,
+            "local_slug": "valencia-cf",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102338,
+            "local_slug": "villarreal-cf",
+            "away_slug": "elche-c-f"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 10,
+        "matches": [
+          {
+            "match_id": 102339,
+            "local_slug": "d-alaves",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102340,
+            "local_slug": "athletic-club",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102341,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102342,
+            "local_slug": "rc-celta",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102343,
+            "local_slug": "fc-barcelona",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102344,
+            "local_slug": "r-racing-club",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102345,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102346,
+            "local_slug": "real-sociedad",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102347,
+            "local_slug": "sevilla-fc",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102348,
+            "local_slug": "valencia-cf",
+            "away_slug": "villarreal-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 11,
+        "matches": [
+          {
+            "match_id": 102349,
+            "local_slug": "athletic-club",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102350,
+            "local_slug": "real-betis",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102351,
+            "local_slug": "rc-deportivo",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102352,
+            "local_slug": "elche-c-f",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102353,
+            "local_slug": "fc-barcelona",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102354,
+            "local_slug": "getafe-cf",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102355,
+            "local_slug": "levante-ud",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102356,
+            "local_slug": "r-racing-club",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102357,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102358,
+            "local_slug": "villarreal-cf",
+            "away_slug": "rcd-espanyol"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 12,
+        "matches": [
+          {
+            "match_id": 102359,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102360,
+            "local_slug": "rc-celta",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102361,
+            "local_slug": "elche-c-f",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102362,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102363,
+            "local_slug": "malaga-cf",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102364,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102365,
+            "local_slug": "real-sociedad",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102366,
+            "local_slug": "sevilla-fc",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102367,
+            "local_slug": "valencia-cf",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102368,
+            "local_slug": "villarreal-cf",
+            "away_slug": "getafe-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 13,
+        "matches": [
+          {
+            "match_id": 102369,
+            "local_slug": "d-alaves",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102370,
+            "local_slug": "athletic-club",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102371,
+            "local_slug": "fc-barcelona",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102372,
+            "local_slug": "getafe-cf",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102373,
+            "local_slug": "levante-ud",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102374,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102375,
+            "local_slug": "r-racing-club",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102376,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102377,
+            "local_slug": "real-madrid",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102378,
+            "local_slug": "sevilla-fc",
+            "away_slug": "real-betis"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 14,
+        "matches": [
+          {
+            "match_id": 102379,
+            "local_slug": "real-betis",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102380,
+            "local_slug": "rc-celta",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102381,
+            "local_slug": "rc-deportivo",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102382,
+            "local_slug": "elche-c-f",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102383,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102384,
+            "local_slug": "levante-ud",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102385,
+            "local_slug": "malaga-cf",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102386,
+            "local_slug": "real-madrid",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102387,
+            "local_slug": "real-sociedad",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102388,
+            "local_slug": "valencia-cf",
+            "away_slug": "c-a-osasuna"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 15,
+        "matches": [
+          {
+            "match_id": 102389,
+            "local_slug": "d-alaves",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102390,
+            "local_slug": "athletic-club",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102391,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102392,
+            "local_slug": "fc-barcelona",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102393,
+            "local_slug": "getafe-cf",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102394,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102395,
+            "local_slug": "r-racing-club",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102396,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102397,
+            "local_slug": "sevilla-fc",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102398,
+            "local_slug": "villarreal-cf",
+            "away_slug": "real-sociedad"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 16,
+        "matches": [
+          {
+            "match_id": 102399,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102400,
+            "local_slug": "real-betis",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102401,
+            "local_slug": "rc-deportivo",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102402,
+            "local_slug": "elche-c-f",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102403,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102404,
+            "local_slug": "levante-ud",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102405,
+            "local_slug": "malaga-cf",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102406,
+            "local_slug": "real-madrid",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102407,
+            "local_slug": "real-sociedad",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102408,
+            "local_slug": "villarreal-cf",
+            "away_slug": "rayo-vallecano"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 17,
+        "matches": [
+          {
+            "match_id": 102409,
+            "local_slug": "d-alaves",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102410,
+            "local_slug": "athletic-club",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102411,
+            "local_slug": "rc-celta",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102412,
+            "local_slug": "rc-deportivo",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102413,
+            "local_slug": "fc-barcelona",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102414,
+            "local_slug": "getafe-cf",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102415,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102416,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102417,
+            "local_slug": "sevilla-fc",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102418,
+            "local_slug": "valencia-cf",
+            "away_slug": "rcd-espanyol"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 18,
+        "matches": [
+          {
+            "match_id": 102419,
+            "local_slug": "real-betis",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102420,
+            "local_slug": "rc-celta",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102421,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102422,
+            "local_slug": "levante-ud",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102423,
+            "local_slug": "malaga-cf",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102424,
+            "local_slug": "r-racing-club",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102425,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102426,
+            "local_slug": "real-madrid",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102427,
+            "local_slug": "real-sociedad",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102428,
+            "local_slug": "villarreal-cf",
+            "away_slug": "sevilla-fc"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 19,
+        "matches": [
+          {
+            "match_id": 102429,
+            "local_slug": "d-alaves",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102430,
+            "local_slug": "athletic-club",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102431,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102432,
+            "local_slug": "rc-deportivo",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102433,
+            "local_slug": "elche-c-f",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102434,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102435,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102436,
+            "local_slug": "real-madrid",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102437,
+            "local_slug": "sevilla-fc",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102438,
+            "local_slug": "valencia-cf",
+            "away_slug": "malaga-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 20,
+        "matches": [
+          {
+            "match_id": 102439,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102440,
+            "local_slug": "real-betis",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102441,
+            "local_slug": "rc-celta",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102442,
+            "local_slug": "fc-barcelona",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102443,
+            "local_slug": "getafe-cf",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102444,
+            "local_slug": "levante-ud",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102445,
+            "local_slug": "malaga-cf",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102446,
+            "local_slug": "r-racing-club",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102447,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102448,
+            "local_slug": "villarreal-cf",
+            "away_slug": "d-alaves"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 21,
+        "matches": [
+          {
+            "match_id": 102449,
+            "local_slug": "d-alaves",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102450,
+            "local_slug": "athletic-club",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102451,
+            "local_slug": "rc-deportivo",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102452,
+            "local_slug": "elche-c-f",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102453,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102454,
+            "local_slug": "getafe-cf",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102455,
+            "local_slug": "r-racing-club",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102456,
+            "local_slug": "real-madrid",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102457,
+            "local_slug": "real-sociedad",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102458,
+            "local_slug": "valencia-cf",
+            "away_slug": "sevilla-fc"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 22,
+        "matches": [
+          {
+            "match_id": 102459,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102460,
+            "local_slug": "real-betis",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102461,
+            "local_slug": "rc-celta",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102462,
+            "local_slug": "fc-barcelona",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102463,
+            "local_slug": "levante-ud",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102464,
+            "local_slug": "malaga-cf",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102465,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102466,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102467,
+            "local_slug": "sevilla-fc",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102468,
+            "local_slug": "villarreal-cf",
+            "away_slug": "r-racing-club"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 23,
+        "matches": [
+          {
+            "match_id": 102469,
+            "local_slug": "d-alaves",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102470,
+            "local_slug": "athletic-club",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102471,
+            "local_slug": "real-betis",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102472,
+            "local_slug": "rc-deportivo",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102473,
+            "local_slug": "elche-c-f",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102474,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102475,
+            "local_slug": "fc-barcelona",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102476,
+            "local_slug": "getafe-cf",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102477,
+            "local_slug": "real-sociedad",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102478,
+            "local_slug": "valencia-cf",
+            "away_slug": "r-racing-club"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 24,
+        "matches": [
+          {
+            "match_id": 102479,
+            "local_slug": "rc-celta",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102480,
+            "local_slug": "elche-c-f",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102481,
+            "local_slug": "levante-ud",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102482,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102483,
+            "local_slug": "r-racing-club",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102484,
+            "local_slug": "real-madrid",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102485,
+            "local_slug": "real-sociedad",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102486,
+            "local_slug": "sevilla-fc",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102487,
+            "local_slug": "valencia-cf",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102488,
+            "local_slug": "villarreal-cf",
+            "away_slug": "fc-barcelona"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 25,
+        "matches": [
+          {
+            "match_id": 102489,
+            "local_slug": "d-alaves",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102490,
+            "local_slug": "athletic-club",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102491,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102492,
+            "local_slug": "rc-deportivo",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102493,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102494,
+            "local_slug": "fc-barcelona",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102495,
+            "local_slug": "malaga-cf",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102496,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102497,
+            "local_slug": "sevilla-fc",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102498,
+            "local_slug": "villarreal-cf",
+            "away_slug": "valencia-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 26,
+        "matches": [
+          {
+            "match_id": 102499,
+            "local_slug": "athletic-club",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102500,
+            "local_slug": "real-betis",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102501,
+            "local_slug": "rc-celta",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102502,
+            "local_slug": "getafe-cf",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102503,
+            "local_slug": "levante-ud",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102504,
+            "local_slug": "malaga-cf",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102505,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102506,
+            "local_slug": "r-racing-club",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102507,
+            "local_slug": "real-madrid",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102508,
+            "local_slug": "real-sociedad",
+            "away_slug": "elche-c-f"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 27,
+        "matches": [
+          {
+            "match_id": 102509,
+            "local_slug": "d-alaves",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102510,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102511,
+            "local_slug": "rc-deportivo",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102512,
+            "local_slug": "elche-c-f",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102513,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102514,
+            "local_slug": "fc-barcelona",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102515,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102516,
+            "local_slug": "sevilla-fc",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102517,
+            "local_slug": "valencia-cf",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102518,
+            "local_slug": "villarreal-cf",
+            "away_slug": "real-madrid"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 28,
+        "matches": [
+          {
+            "match_id": 102519,
+            "local_slug": "d-alaves",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102520,
+            "local_slug": "athletic-club",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102521,
+            "local_slug": "real-betis",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102522,
+            "local_slug": "elche-c-f",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102523,
+            "local_slug": "fc-barcelona",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102524,
+            "local_slug": "getafe-cf",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102525,
+            "local_slug": "malaga-cf",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102526,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102527,
+            "local_slug": "r-racing-club",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102528,
+            "local_slug": "real-madrid",
+            "away_slug": "rcd-espanyol"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 29,
+        "matches": [
+          {
+            "match_id": 102529,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102530,
+            "local_slug": "rc-celta",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102531,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102532,
+            "local_slug": "levante-ud",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102533,
+            "local_slug": "r-racing-club",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102534,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102535,
+            "local_slug": "real-sociedad",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102536,
+            "local_slug": "sevilla-fc",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102537,
+            "local_slug": "valencia-cf",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102538,
+            "local_slug": "villarreal-cf",
+            "away_slug": "malaga-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 30,
+        "matches": [
+          {
+            "match_id": 102539,
+            "local_slug": "athletic-club",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102540,
+            "local_slug": "real-betis",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102541,
+            "local_slug": "rc-deportivo",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102542,
+            "local_slug": "elche-c-f",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102543,
+            "local_slug": "fc-barcelona",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102544,
+            "local_slug": "getafe-cf",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102545,
+            "local_slug": "levante-ud",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102546,
+            "local_slug": "malaga-cf",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102547,
+            "local_slug": "real-madrid",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102548,
+            "local_slug": "real-sociedad",
+            "away_slug": "valencia-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 31,
+        "matches": [
+          {
+            "match_id": 102549,
+            "local_slug": "d-alaves",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102550,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102551,
+            "local_slug": "rc-celta",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102552,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102553,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102554,
+            "local_slug": "r-racing-club",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102555,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102556,
+            "local_slug": "sevilla-fc",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102557,
+            "local_slug": "valencia-cf",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102558,
+            "local_slug": "villarreal-cf",
+            "away_slug": "athletic-club"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 32,
+        "matches": [
+          {
+            "match_id": 102559,
+            "local_slug": "d-alaves",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102560,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102561,
+            "local_slug": "real-betis",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102562,
+            "local_slug": "rc-deportivo",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102563,
+            "local_slug": "elche-c-f",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102564,
+            "local_slug": "fc-barcelona",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102565,
+            "local_slug": "getafe-cf",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102566,
+            "local_slug": "levante-ud",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102567,
+            "local_slug": "malaga-cf",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102568,
+            "local_slug": "real-sociedad",
+            "away_slug": "r-racing-club"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 33,
+        "matches": [
+          {
+            "match_id": 102569,
+            "local_slug": "athletic-club",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102570,
+            "local_slug": "rc-celta",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102571,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102572,
+            "local_slug": "getafe-cf",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102573,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102574,
+            "local_slug": "r-racing-club",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102575,
+            "local_slug": "real-madrid",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102576,
+            "local_slug": "sevilla-fc",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102577,
+            "local_slug": "valencia-cf",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102578,
+            "local_slug": "villarreal-cf",
+            "away_slug": "atletico-de-madrid"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 34,
+        "matches": [
+          {
+            "match_id": 102579,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102580,
+            "local_slug": "real-betis",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102581,
+            "local_slug": "rc-celta",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102582,
+            "local_slug": "rc-deportivo",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102583,
+            "local_slug": "elche-c-f",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102584,
+            "local_slug": "fc-barcelona",
+            "away_slug": "c-a-osasuna"
+          },
+          {
+            "match_id": 102585,
+            "local_slug": "levante-ud",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102586,
+            "local_slug": "malaga-cf",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102587,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "villarreal-cf"
+          },
+          {
+            "match_id": 102588,
+            "local_slug": "real-sociedad",
+            "away_slug": "athletic-club"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 35,
+        "matches": [
+          {
+            "match_id": 102589,
+            "local_slug": "d-alaves",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102590,
+            "local_slug": "athletic-club",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102591,
+            "local_slug": "real-betis",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102592,
+            "local_slug": "getafe-cf",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102593,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102594,
+            "local_slug": "r-racing-club",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102595,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102596,
+            "local_slug": "real-madrid",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102597,
+            "local_slug": "valencia-cf",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102598,
+            "local_slug": "villarreal-cf",
+            "away_slug": "rc-celta"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 36,
+        "matches": [
+          {
+            "match_id": 102599,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102600,
+            "local_slug": "rc-deportivo",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102601,
+            "local_slug": "elche-c-f",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102602,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102603,
+            "local_slug": "levante-ud",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102604,
+            "local_slug": "malaga-cf",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102605,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102606,
+            "local_slug": "real-madrid",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102607,
+            "local_slug": "real-sociedad",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102608,
+            "local_slug": "sevilla-fc",
+            "away_slug": "villarreal-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 37,
+        "matches": [
+          {
+            "match_id": 102609,
+            "local_slug": "d-alaves",
+            "away_slug": "real-madrid"
+          },
+          {
+            "match_id": 102610,
+            "local_slug": "atletico-de-madrid",
+            "away_slug": "athletic-club"
+          },
+          {
+            "match_id": 102611,
+            "local_slug": "rc-celta",
+            "away_slug": "real-sociedad"
+          },
+          {
+            "match_id": 102612,
+            "local_slug": "rc-deportivo",
+            "away_slug": "rcd-espanyol"
+          },
+          {
+            "match_id": 102613,
+            "local_slug": "fc-barcelona",
+            "away_slug": "malaga-cf"
+          },
+          {
+            "match_id": 102614,
+            "local_slug": "r-racing-club",
+            "away_slug": "levante-ud"
+          },
+          {
+            "match_id": 102615,
+            "local_slug": "rayo-vallecano",
+            "away_slug": "real-betis"
+          },
+          {
+            "match_id": 102616,
+            "local_slug": "sevilla-fc",
+            "away_slug": "getafe-cf"
+          },
+          {
+            "match_id": 102617,
+            "local_slug": "valencia-cf",
+            "away_slug": "elche-c-f"
+          },
+          {
+            "match_id": 102618,
+            "local_slug": "villarreal-cf",
+            "away_slug": "c-a-osasuna"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 38,
+        "matches": [
+          {
+            "match_id": 102619,
+            "local_slug": "athletic-club",
+            "away_slug": "rayo-vallecano"
+          },
+          {
+            "match_id": 102620,
+            "local_slug": "real-betis",
+            "away_slug": "atletico-de-madrid"
+          },
+          {
+            "match_id": 102621,
+            "local_slug": "elche-c-f",
+            "away_slug": "r-racing-club"
+          },
+          {
+            "match_id": 102622,
+            "local_slug": "rcd-espanyol",
+            "away_slug": "d-alaves"
+          },
+          {
+            "match_id": 102623,
+            "local_slug": "getafe-cf",
+            "away_slug": "fc-barcelona"
+          },
+          {
+            "match_id": 102624,
+            "local_slug": "levante-ud",
+            "away_slug": "rc-celta"
+          },
+          {
+            "match_id": 102625,
+            "local_slug": "malaga-cf",
+            "away_slug": "sevilla-fc"
+          },
+          {
+            "match_id": 102626,
+            "local_slug": "c-a-osasuna",
+            "away_slug": "valencia-cf"
+          },
+          {
+            "match_id": 102627,
+            "local_slug": "real-madrid",
+            "away_slug": "rc-deportivo"
+          },
+          {
+            "match_id": 102628,
+            "local_slug": "real-sociedad",
+            "away_slug": "villarreal-cf"
+          }
+        ]
+      }
+    ],
+    "esp.2": [
+      {
+        "gameweek_week": 1,
+        "matches": [
+          {
+            "match_id": 102629,
+            "local_slug": "ud-almeria",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102630,
+            "local_slug": "fc-andorra",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102631,
+            "local_slug": "burgos",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102632,
+            "local_slug": "cadiz-cf",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102633,
+            "local_slug": "sd-eibar",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102634,
+            "local_slug": "girona-fc",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102635,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102636,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102637,
+            "local_slug": "real-oviedo",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102638,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102639,
+            "local_slug": "real-sporting",
+            "away_slug": "ce-sabadell"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 2,
+        "matches": [
+          {
+            "match_id": 102640,
+            "local_slug": "albacete-bp",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102641,
+            "local_slug": "cd-castellon",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102642,
+            "local_slug": "rc-celta-b",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102643,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102644,
+            "local_slug": "cordoba-cf",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102645,
+            "local_slug": "sd-eibar",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102646,
+            "local_slug": "eldense",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102647,
+            "local_slug": "granada-cf",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102648,
+            "local_slug": "real-oviedo",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102649,
+            "local_slug": "real-sporting",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102650,
+            "local_slug": "cd-tenerife",
+            "away_slug": "ud-almeria"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 3,
+        "matches": [
+          {
+            "match_id": 102651,
+            "local_slug": "albacete-bp",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102652,
+            "local_slug": "fc-andorra",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102653,
+            "local_slug": "burgos",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102654,
+            "local_slug": "cadiz-cf",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102655,
+            "local_slug": "rc-celta-b",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102656,
+            "local_slug": "cordoba-cf",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102657,
+            "local_slug": "girona-fc",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102658,
+            "local_slug": "cd-leganes",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102659,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102660,
+            "local_slug": "ce-sabadell",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102661,
+            "local_slug": "cd-tenerife",
+            "away_slug": "real-sporting"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 4,
+        "matches": [
+          {
+            "match_id": 102662,
+            "local_slug": "ud-almeria",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102663,
+            "local_slug": "cd-castellon",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102664,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102665,
+            "local_slug": "sd-eibar",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102666,
+            "local_slug": "eldense",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102667,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102668,
+            "local_slug": "real-oviedo",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102669,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102670,
+            "local_slug": "ce-sabadell",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102671,
+            "local_slug": "real-sporting",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102672,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "fc-andorra"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 5,
+        "matches": [
+          {
+            "match_id": 102673,
+            "local_slug": "fc-andorra",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102674,
+            "local_slug": "burgos",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102675,
+            "local_slug": "cadiz-cf",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102676,
+            "local_slug": "rc-celta-b",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102677,
+            "local_slug": "cordoba-cf",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102678,
+            "local_slug": "girona-fc",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102679,
+            "local_slug": "granada-cf",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102680,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102681,
+            "local_slug": "real-sporting",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102682,
+            "local_slug": "cd-tenerife",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102683,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "real-oviedo"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 6,
+        "matches": [
+          {
+            "match_id": 102684,
+            "local_slug": "albacete-bp",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102685,
+            "local_slug": "ud-almeria",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102686,
+            "local_slug": "fc-andorra",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102687,
+            "local_slug": "cadiz-cf",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102688,
+            "local_slug": "cd-castellon",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102689,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102690,
+            "local_slug": "eldense",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102691,
+            "local_slug": "cd-leganes",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102692,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102693,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102694,
+            "local_slug": "ce-sabadell",
+            "away_slug": "real-oviedo"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 7,
+        "matches": [
+          {
+            "match_id": 102695,
+            "local_slug": "burgos",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102696,
+            "local_slug": "rc-celta-b",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102697,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102698,
+            "local_slug": "sd-eibar",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102699,
+            "local_slug": "girona-fc",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102700,
+            "local_slug": "granada-cf",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102701,
+            "local_slug": "cd-leganes",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102702,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102703,
+            "local_slug": "real-oviedo",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102704,
+            "local_slug": "cd-tenerife",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102705,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "cordoba-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 8,
+        "matches": [
+          {
+            "match_id": 102706,
+            "local_slug": "albacete-bp",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102707,
+            "local_slug": "ud-almeria",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102708,
+            "local_slug": "cadiz-cf",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102709,
+            "local_slug": "cd-castellon",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102710,
+            "local_slug": "cordoba-cf",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102711,
+            "local_slug": "eldense",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102712,
+            "local_slug": "girona-fc",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102713,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102714,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102715,
+            "local_slug": "ce-sabadell",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102716,
+            "local_slug": "real-sporting",
+            "away_slug": "rc-celta-b"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 9,
+        "matches": [
+          {
+            "match_id": 102717,
+            "local_slug": "ud-almeria",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102718,
+            "local_slug": "fc-andorra",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102719,
+            "local_slug": "burgos",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102720,
+            "local_slug": "cadiz-cf",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102721,
+            "local_slug": "rc-celta-b",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102722,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102723,
+            "local_slug": "eldense",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102724,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102725,
+            "local_slug": "real-oviedo",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102726,
+            "local_slug": "cd-tenerife",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102727,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "albacete-bp"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 10,
+        "matches": [
+          {
+            "match_id": 102728,
+            "local_slug": "burgos",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102729,
+            "local_slug": "rc-celta-b",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102730,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102731,
+            "local_slug": "sd-eibar",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102732,
+            "local_slug": "girona-fc",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102733,
+            "local_slug": "granada-cf",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102734,
+            "local_slug": "cd-leganes",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102735,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102736,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102737,
+            "local_slug": "real-sporting",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102738,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "eldense"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 11,
+        "matches": [
+          {
+            "match_id": 102739,
+            "local_slug": "albacete-bp",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102740,
+            "local_slug": "ud-almeria",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102741,
+            "local_slug": "fc-andorra",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102742,
+            "local_slug": "cadiz-cf",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102743,
+            "local_slug": "cd-castellon",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102744,
+            "local_slug": "cordoba-cf",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102745,
+            "local_slug": "girona-fc",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102746,
+            "local_slug": "granada-cf",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102747,
+            "local_slug": "cd-leganes",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102748,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102749,
+            "local_slug": "ce-sabadell",
+            "away_slug": "cd-tenerife"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 12,
+        "matches": [
+          {
+            "match_id": 102750,
+            "local_slug": "albacete-bp",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102751,
+            "local_slug": "burgos",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102752,
+            "local_slug": "rc-celta-b",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102753,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102754,
+            "local_slug": "sd-eibar",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102755,
+            "local_slug": "eldense",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102756,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102757,
+            "local_slug": "real-oviedo",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102758,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102759,
+            "local_slug": "cd-tenerife",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102760,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "cd-leganes"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 13,
+        "matches": [
+          {
+            "match_id": 102761,
+            "local_slug": "fc-andorra",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102762,
+            "local_slug": "burgos",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102763,
+            "local_slug": "cadiz-cf",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102764,
+            "local_slug": "cd-castellon",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102765,
+            "local_slug": "cordoba-cf",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102766,
+            "local_slug": "girona-fc",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102767,
+            "local_slug": "granada-cf",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102768,
+            "local_slug": "cd-leganes",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102769,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102770,
+            "local_slug": "ce-sabadell",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102771,
+            "local_slug": "real-sporting",
+            "away_slug": "r-valladolid-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 14,
+        "matches": [
+          {
+            "match_id": 102772,
+            "local_slug": "albacete-bp",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102773,
+            "local_slug": "ud-almeria",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102774,
+            "local_slug": "sd-eibar",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102775,
+            "local_slug": "eldense",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102776,
+            "local_slug": "granada-cf",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102777,
+            "local_slug": "cd-leganes",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102778,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102779,
+            "local_slug": "real-oviedo",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102780,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102781,
+            "local_slug": "cd-tenerife",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102782,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "cd-castellon"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 15,
+        "matches": [
+          {
+            "match_id": 102783,
+            "local_slug": "fc-andorra",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102784,
+            "local_slug": "burgos",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102785,
+            "local_slug": "cd-castellon",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102786,
+            "local_slug": "rc-celta-b",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102787,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102788,
+            "local_slug": "cordoba-cf",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102789,
+            "local_slug": "girona-fc",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102790,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102791,
+            "local_slug": "ce-sabadell",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102792,
+            "local_slug": "real-sporting",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102793,
+            "local_slug": "cd-tenerife",
+            "away_slug": "rcd-mallorca"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 16,
+        "matches": [
+          {
+            "match_id": 102794,
+            "local_slug": "albacete-bp",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102795,
+            "local_slug": "ud-almeria",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102796,
+            "local_slug": "cadiz-cf",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102797,
+            "local_slug": "sd-eibar",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102798,
+            "local_slug": "eldense",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102799,
+            "local_slug": "granada-cf",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102800,
+            "local_slug": "cd-leganes",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102801,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102802,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102803,
+            "local_slug": "real-oviedo",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102804,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "r-sociedad-b"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 17,
+        "matches": [
+          {
+            "match_id": 102805,
+            "local_slug": "fc-andorra",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102806,
+            "local_slug": "burgos",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102807,
+            "local_slug": "cd-castellon",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102808,
+            "local_slug": "rc-celta-b",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102809,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102810,
+            "local_slug": "cordoba-cf",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102811,
+            "local_slug": "girona-fc",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102812,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102813,
+            "local_slug": "ce-sabadell",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102814,
+            "local_slug": "real-sporting",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102815,
+            "local_slug": "cd-tenerife",
+            "away_slug": "eldense"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 18,
+        "matches": [
+          {
+            "match_id": 102816,
+            "local_slug": "ud-almeria",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102817,
+            "local_slug": "cadiz-cf",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102818,
+            "local_slug": "cordoba-cf",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102819,
+            "local_slug": "sd-eibar",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102820,
+            "local_slug": "eldense",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102821,
+            "local_slug": "granada-cf",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102822,
+            "local_slug": "cd-leganes",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102823,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102824,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102825,
+            "local_slug": "real-oviedo",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102826,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "cd-tenerife"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 19,
+        "matches": [
+          {
+            "match_id": 102827,
+            "local_slug": "albacete-bp",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102828,
+            "local_slug": "ud-almeria",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102829,
+            "local_slug": "fc-andorra",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102830,
+            "local_slug": "burgos",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102831,
+            "local_slug": "cd-castellon",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102832,
+            "local_slug": "rc-celta-b",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102833,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102834,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102835,
+            "local_slug": "ce-sabadell",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102836,
+            "local_slug": "real-sporting",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102837,
+            "local_slug": "cd-tenerife",
+            "away_slug": "real-oviedo"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 20,
+        "matches": [
+          {
+            "match_id": 102838,
+            "local_slug": "cadiz-cf",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102839,
+            "local_slug": "cordoba-cf",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102840,
+            "local_slug": "sd-eibar",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102841,
+            "local_slug": "eldense",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102842,
+            "local_slug": "girona-fc",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102843,
+            "local_slug": "granada-cf",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102844,
+            "local_slug": "cd-leganes",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102845,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102846,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102847,
+            "local_slug": "real-oviedo",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102848,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "burgos"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 21,
+        "matches": [
+          {
+            "match_id": 102849,
+            "local_slug": "albacete-bp",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102850,
+            "local_slug": "ud-almeria",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102851,
+            "local_slug": "cd-castellon",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102852,
+            "local_slug": "rc-celta-b",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102853,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102854,
+            "local_slug": "cd-leganes",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102855,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102856,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102857,
+            "local_slug": "ce-sabadell",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102858,
+            "local_slug": "real-sporting",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102859,
+            "local_slug": "cd-tenerife",
+            "away_slug": "burgos"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 22,
+        "matches": [
+          {
+            "match_id": 102860,
+            "local_slug": "fc-andorra",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102861,
+            "local_slug": "burgos",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102862,
+            "local_slug": "cadiz-cf",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102863,
+            "local_slug": "cd-castellon",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102864,
+            "local_slug": "cordoba-cf",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102865,
+            "local_slug": "sd-eibar",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102866,
+            "local_slug": "eldense",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102867,
+            "local_slug": "granada-cf",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102868,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102869,
+            "local_slug": "real-oviedo",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102870,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "ad-ceuta-fc"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 23,
+        "matches": [
+          {
+            "match_id": 102871,
+            "local_slug": "albacete-bp",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102872,
+            "local_slug": "ud-almeria",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102873,
+            "local_slug": "cadiz-cf",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102874,
+            "local_slug": "rc-celta-b",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102875,
+            "local_slug": "girona-fc",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102876,
+            "local_slug": "cd-leganes",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102877,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102878,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102879,
+            "local_slug": "ce-sabadell",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102880,
+            "local_slug": "real-sporting",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102881,
+            "local_slug": "cd-tenerife",
+            "away_slug": "sd-eibar"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 24,
+        "matches": [
+          {
+            "match_id": 102882,
+            "local_slug": "fc-andorra",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102883,
+            "local_slug": "burgos",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102884,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102885,
+            "local_slug": "cordoba-cf",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102886,
+            "local_slug": "sd-eibar",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102887,
+            "local_slug": "eldense",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102888,
+            "local_slug": "girona-fc",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102889,
+            "local_slug": "granada-cf",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102890,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102891,
+            "local_slug": "real-oviedo",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102892,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "rc-celta-b"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 25,
+        "matches": [
+          {
+            "match_id": 102893,
+            "local_slug": "albacete-bp",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102894,
+            "local_slug": "ud-almeria",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102895,
+            "local_slug": "cd-castellon",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102896,
+            "local_slug": "rc-celta-b",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102897,
+            "local_slug": "cordoba-cf",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102898,
+            "local_slug": "cd-leganes",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102899,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102900,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102901,
+            "local_slug": "ce-sabadell",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102902,
+            "local_slug": "real-sporting",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102903,
+            "local_slug": "cd-tenerife",
+            "away_slug": "granada-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 26,
+        "matches": [
+          {
+            "match_id": 102904,
+            "local_slug": "albacete-bp",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102905,
+            "local_slug": "fc-andorra",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102906,
+            "local_slug": "burgos",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102907,
+            "local_slug": "cadiz-cf",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102908,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102909,
+            "local_slug": "eldense",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102910,
+            "local_slug": "girona-fc",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102911,
+            "local_slug": "granada-cf",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102912,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102913,
+            "local_slug": "real-oviedo",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102914,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "real-sporting"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 27,
+        "matches": [
+          {
+            "match_id": 102915,
+            "local_slug": "ud-almeria",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102916,
+            "local_slug": "cd-castellon",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102917,
+            "local_slug": "rc-celta-b",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102918,
+            "local_slug": "cordoba-cf",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102919,
+            "local_slug": "sd-eibar",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102920,
+            "local_slug": "cd-leganes",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102921,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102922,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102923,
+            "local_slug": "ce-sabadell",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102924,
+            "local_slug": "real-sporting",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102925,
+            "local_slug": "cd-tenerife",
+            "away_slug": "albacete-bp"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 28,
+        "matches": [
+          {
+            "match_id": 102926,
+            "local_slug": "albacete-bp",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102927,
+            "local_slug": "cadiz-cf",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102928,
+            "local_slug": "cd-castellon",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102929,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102930,
+            "local_slug": "eldense",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102931,
+            "local_slug": "girona-fc",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102932,
+            "local_slug": "granada-cf",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102933,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102934,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102935,
+            "local_slug": "real-oviedo",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102936,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "sd-eibar"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 29,
+        "matches": [
+          {
+            "match_id": 102937,
+            "local_slug": "ud-almeria",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102938,
+            "local_slug": "fc-andorra",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102939,
+            "local_slug": "burgos",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102940,
+            "local_slug": "rc-celta-b",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102941,
+            "local_slug": "cordoba-cf",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102942,
+            "local_slug": "sd-eibar",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102943,
+            "local_slug": "cd-leganes",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102944,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102945,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102946,
+            "local_slug": "ce-sabadell",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102947,
+            "local_slug": "real-sporting",
+            "away_slug": "cadiz-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 30,
+        "matches": [
+          {
+            "match_id": 102948,
+            "local_slug": "albacete-bp",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 102949,
+            "local_slug": "cadiz-cf",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102950,
+            "local_slug": "cd-castellon",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102951,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102952,
+            "local_slug": "eldense",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102953,
+            "local_slug": "girona-fc",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102954,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102955,
+            "local_slug": "real-oviedo",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102956,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102957,
+            "local_slug": "cd-tenerife",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 102958,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "ud-almeria"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 31,
+        "matches": [
+          {
+            "match_id": 102959,
+            "local_slug": "ud-almeria",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 102960,
+            "local_slug": "fc-andorra",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102961,
+            "local_slug": "burgos",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102962,
+            "local_slug": "cordoba-cf",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102963,
+            "local_slug": "sd-eibar",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102964,
+            "local_slug": "granada-cf",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102965,
+            "local_slug": "cd-leganes",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102966,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102967,
+            "local_slug": "ce-sabadell",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102968,
+            "local_slug": "real-sporting",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102969,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "cadiz-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 32,
+        "matches": [
+          {
+            "match_id": 102970,
+            "local_slug": "albacete-bp",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102971,
+            "local_slug": "cd-castellon",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102972,
+            "local_slug": "rc-celta-b",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 102973,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102974,
+            "local_slug": "sd-eibar",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 102975,
+            "local_slug": "eldense",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 102976,
+            "local_slug": "girona-fc",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102977,
+            "local_slug": "real-oviedo",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102978,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102979,
+            "local_slug": "ce-sabadell",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 102980,
+            "local_slug": "cd-tenerife",
+            "away_slug": "ud-las-palmas"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 33,
+        "matches": [
+          {
+            "match_id": 102981,
+            "local_slug": "fc-andorra",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 102982,
+            "local_slug": "burgos",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 102983,
+            "local_slug": "cadiz-cf",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 102984,
+            "local_slug": "cordoba-cf",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 102985,
+            "local_slug": "granada-cf",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 102986,
+            "local_slug": "cd-leganes",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 102987,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102988,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 102989,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 102990,
+            "local_slug": "real-sporting",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102991,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "ce-sabadell"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 34,
+        "matches": [
+          {
+            "match_id": 102992,
+            "local_slug": "albacete-bp",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 102993,
+            "local_slug": "ud-almeria",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 102994,
+            "local_slug": "fc-andorra",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 102995,
+            "local_slug": "cd-castellon",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 102996,
+            "local_slug": "rc-celta-b",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 102997,
+            "local_slug": "sd-eibar",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 102998,
+            "local_slug": "girona-fc",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 102999,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 103000,
+            "local_slug": "real-oviedo",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 103001,
+            "local_slug": "ce-sabadell",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 103002,
+            "local_slug": "real-sporting",
+            "away_slug": "r-sociedad-b"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 35,
+        "matches": [
+          {
+            "match_id": 103003,
+            "local_slug": "cadiz-cf",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 103004,
+            "local_slug": "rc-celta-b",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 103005,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 103006,
+            "local_slug": "cordoba-cf",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 103007,
+            "local_slug": "eldense",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 103008,
+            "local_slug": "granada-cf",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 103009,
+            "local_slug": "cd-leganes",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 103010,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 103011,
+            "local_slug": "ce-sabadell",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 103012,
+            "local_slug": "cd-tenerife",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 103013,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "girona-fc"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 36,
+        "matches": [
+          {
+            "match_id": 103014,
+            "local_slug": "albacete-bp",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 103015,
+            "local_slug": "ud-almeria",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 103016,
+            "local_slug": "fc-andorra",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 103017,
+            "local_slug": "burgos",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 103018,
+            "local_slug": "cd-castellon",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 103019,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 103020,
+            "local_slug": "sd-eibar",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 103021,
+            "local_slug": "girona-fc",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 103022,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 103023,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 103024,
+            "local_slug": "real-sporting",
+            "away_slug": "real-oviedo"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 37,
+        "matches": [
+          {
+            "match_id": 103025,
+            "local_slug": "fc-andorra",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 103026,
+            "local_slug": "cadiz-cf",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 103027,
+            "local_slug": "rc-celta-b",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 103028,
+            "local_slug": "cordoba-cf",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 103029,
+            "local_slug": "eldense",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 103030,
+            "local_slug": "granada-cf",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 103031,
+            "local_slug": "cd-leganes",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 103032,
+            "local_slug": "real-oviedo",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 103033,
+            "local_slug": "ce-sabadell",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 103034,
+            "local_slug": "cd-tenerife",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 103035,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "rcd-mallorca"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 38,
+        "matches": [
+          {
+            "match_id": 103036,
+            "local_slug": "albacete-bp",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 103037,
+            "local_slug": "ud-almeria",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 103038,
+            "local_slug": "burgos",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 103039,
+            "local_slug": "cd-castellon",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 103040,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 103041,
+            "local_slug": "sd-eibar",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 103042,
+            "local_slug": "eldense",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 103043,
+            "local_slug": "granada-cf",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 103044,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 103045,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 103046,
+            "local_slug": "cd-tenerife",
+            "away_slug": "cordoba-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 39,
+        "matches": [
+          {
+            "match_id": 103047,
+            "local_slug": "fc-andorra",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 103048,
+            "local_slug": "cadiz-cf",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 103049,
+            "local_slug": "cd-castellon",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 103050,
+            "local_slug": "rc-celta-b",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 103051,
+            "local_slug": "cordoba-cf",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 103052,
+            "local_slug": "girona-fc",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 103053,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "ud-almeria"
+          },
+          {
+            "match_id": 103054,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 103055,
+            "local_slug": "real-oviedo",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 103056,
+            "local_slug": "real-sporting",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 103057,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "granada-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 40,
+        "matches": [
+          {
+            "match_id": 103058,
+            "local_slug": "albacete-bp",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 103059,
+            "local_slug": "ud-almeria",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 103060,
+            "local_slug": "burgos",
+            "away_slug": "ud-las-palmas"
+          },
+          {
+            "match_id": 103061,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 103062,
+            "local_slug": "sd-eibar",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 103063,
+            "local_slug": "eldense",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 103064,
+            "local_slug": "granada-cf",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 103065,
+            "local_slug": "cd-leganes",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 103066,
+            "local_slug": "real-oviedo",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 103067,
+            "local_slug": "ce-sabadell",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 103068,
+            "local_slug": "cd-tenerife",
+            "away_slug": "r-valladolid-cf"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 41,
+        "matches": [
+          {
+            "match_id": 103069,
+            "local_slug": "fc-andorra",
+            "away_slug": "granada-cf"
+          },
+          {
+            "match_id": 103070,
+            "local_slug": "burgos",
+            "away_slug": "sd-eibar"
+          },
+          {
+            "match_id": 103071,
+            "local_slug": "cadiz-cf",
+            "away_slug": "cd-tenerife"
+          },
+          {
+            "match_id": 103072,
+            "local_slug": "cd-castellon",
+            "away_slug": "real-oviedo"
+          },
+          {
+            "match_id": 103073,
+            "local_slug": "rc-celta-b",
+            "away_slug": "cd-leganes"
+          },
+          {
+            "match_id": 103074,
+            "local_slug": "eldense",
+            "away_slug": "r-valladolid-cf"
+          },
+          {
+            "match_id": 103075,
+            "local_slug": "girona-fc",
+            "away_slug": "ad-ceuta-fc"
+          },
+          {
+            "match_id": 103076,
+            "local_slug": "ud-las-palmas",
+            "away_slug": "cordoba-cf"
+          },
+          {
+            "match_id": 103077,
+            "local_slug": "rcd-mallorca",
+            "away_slug": "albacete-bp"
+          },
+          {
+            "match_id": 103078,
+            "local_slug": "r-sociedad-b",
+            "away_slug": "ce-sabadell"
+          },
+          {
+            "match_id": 103079,
+            "local_slug": "real-sporting",
+            "away_slug": "ud-almeria"
+          }
+        ]
+      },
+      {
+        "gameweek_week": 42,
+        "matches": [
+          {
+            "match_id": 103080,
+            "local_slug": "albacete-bp",
+            "away_slug": "cadiz-cf"
+          },
+          {
+            "match_id": 103081,
+            "local_slug": "ud-almeria",
+            "away_slug": "rcd-mallorca"
+          },
+          {
+            "match_id": 103082,
+            "local_slug": "ad-ceuta-fc",
+            "away_slug": "burgos"
+          },
+          {
+            "match_id": 103083,
+            "local_slug": "cordoba-cf",
+            "away_slug": "real-sporting"
+          },
+          {
+            "match_id": 103084,
+            "local_slug": "sd-eibar",
+            "away_slug": "girona-fc"
+          },
+          {
+            "match_id": 103085,
+            "local_slug": "granada-cf",
+            "away_slug": "eldense"
+          },
+          {
+            "match_id": 103086,
+            "local_slug": "cd-leganes",
+            "away_slug": "r-sociedad-b"
+          },
+          {
+            "match_id": 103087,
+            "local_slug": "real-oviedo",
+            "away_slug": "fc-andorra"
+          },
+          {
+            "match_id": 103088,
+            "local_slug": "ce-sabadell",
+            "away_slug": "cd-castellon"
+          },
+          {
+            "match_id": 103089,
+            "local_slug": "cd-tenerife",
+            "away_slug": "rc-celta-b"
+          },
+          {
+            "match_id": 103090,
+            "local_slug": "r-valladolid-cf",
+            "away_slug": "ud-las-palmas"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -9,6 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/lib/*.test.ts",
+    "calendar:refresh": "tsx scripts/update-laliga-calendar.ts",
+    "calendar:verify": "tsx scripts/verify-laliga-calendar.ts",
     "db:reset": "node scripts/reset-db.mjs",
     "predictions:load": "node scripts/load-predictions.mjs",
     "predictions:generate": "node scripts/generate-template.mjs",
