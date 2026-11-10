@@ -81,6 +81,9 @@ export type FixtureStatistics = {
     shotsOnTarget: number | null;
     corners: number | null;
     fouls: number | null;
+    saves?: number | null;
+    offsides?: number | null;
+    blockedShots?: number | null;
   };
   away: {
     possession: number | null;
@@ -88,6 +91,9 @@ export type FixtureStatistics = {
     shotsOnTarget: number | null;
     corners: number | null;
     fouls: number | null;
+    saves?: number | null;
+    offsides?: number | null;
+    blockedShots?: number | null;
   };
 };
 

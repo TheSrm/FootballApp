@@ -15,6 +15,9 @@ const STAT_ROWS = [
   { key: "shotsOnTarget", label: "Tiros a puerta", percent: false },
   { key: "corners", label: "Córners", percent: false },
   { key: "fouls", label: "Faltas", percent: false },
+  { key: "saves", label: "Paradas", percent: false },
+  { key: "offsides", label: "Fueras de juego", percent: false },
+  { key: "blockedShots", label: "Tiros bloqueados", percent: false },
 ] as const;
 
 export default async function MatchPage({
@@ -33,17 +36,18 @@ export default async function MatchPage({
   const fixture = fixtures.find((item) => item.id === id);
   if (!fixture) notFound();
 
-  const [group, summaryEvents] = await Promise.all([
+  const [group, summary] = await Promise.all([
     query.g
       ? getGroupBySlug(query.g)
       : player
         ? getGroupById(player.groupId)
         : Promise.resolve(null),
-    loadSummaryEvents(fixture),
+    loadSummary(fixture),
   ]);
   const backHref = group ? `/g/${group.slug}` : "/";
   const status = matchStatus(fixture);
-  const events = summaryEvents ?? fixture.events ?? [];
+  const events = summary?.events ?? fixture.events ?? [];
+  const statistics = summary?.statistics ? mergeStatistics(fixture.statistics, summary.statistics) : fixture.statistics;
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-14 pt-7">
@@ -71,10 +75,10 @@ export default async function MatchPage({
           <h2 className="font-display text-[21px]">Estadísticas</h2>
           <span className="eyebrow">{statisticsLabel(fixture)}</span>
         </div>
-        {fixture.statistics ? (
+        {statistics ? (
           <div className="mt-4 space-y-4">
             {STAT_ROWS.map((stat) => (
-              <StatisticRow key={stat.key} statistics={fixture.statistics!} stat={stat} />
+              <StatisticRow key={stat.key} statistics={statistics} stat={stat} />
             ))}
           </div>
         ) : (
@@ -85,6 +89,30 @@ export default async function MatchPage({
           </p>
         )}
       </section>
+
+      {summary?.lineups ? (
+        <section className="border-t border-rule py-6">
+          <div className="flex items-baseline justify-between gap-3 border-b border-ink/20 pb-2">
+            <h2 className="font-display text-[21px]">Alineaciones</h2>
+            <span className="eyebrow">ESPN</span>
+          </div>
+          <div className="grid grid-cols-2 gap-5 pt-4">
+            {summary.lineups.map((lineup) => (
+              <div key={lineup.team} className="min-w-0">
+                <h3 className="truncate text-[12px] font-semibold">{lineup.team}</h3>
+                {lineup.formation ? <p className="mt-1 text-[11px] text-ink-faint">{lineup.formation}</p> : null}
+                <p className="eyebrow mt-4">Titulares</p>
+                <ul className="mt-2 space-y-1.5 text-[12px]">
+                  {lineup.starters.map((person) => <li key={`${person.number}-${person.name}`} className="flex gap-2"><span className="w-5 shrink-0 font-mono text-ink-faint">{person.number ?? "·"}</span><span className="min-w-0 truncate">{person.name}</span></li>)}
+                </ul>
+                {lineup.substitutes.length ? <><p className="eyebrow mt-4">Suplentes</p><ul className="mt-2 space-y-1.5 text-[12px]">{lineup.substitutes.map((person) => <li key={`${person.number}-${person.name}`} className="flex gap-2"><span className="w-5 shrink-0 font-mono text-ink-faint">{person.number ?? "·"}</span><span className="min-w-0 truncate">{person.name}</span></li>)}</ul></> : null}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : fixture.status !== "scheduled" ? (
+        <section className="border-t border-rule py-6"><h2 className="font-display text-[21px]">Alineaciones</h2><p className="mt-3 text-[13px] text-ink-faint">ESPN no ha publicado las alineaciones de este partido.</p></section>
+      ) : null}
 
       <section className="py-6">
         <div className="flex items-baseline justify-between gap-3 border-b border-ink/20 pb-2">
@@ -139,8 +167,8 @@ function StatisticRow({
   statistics: FixtureStatistics;
   stat: (typeof STAT_ROWS)[number];
 }) {
-  const home = statistics.home[stat.key];
-  const away = statistics.away[stat.key];
+  const home = statistics.home[stat.key] ?? null;
+  const away = statistics.away[stat.key] ?? null;
   if (home === null && away === null) return null;
   const total = (home ?? 0) + (away ?? 0);
   const homeShare = total > 0 ? ((home ?? 0) / total) * 100 : 50;
@@ -272,7 +300,17 @@ type SummaryPlay = {
   participants?: Array<{ athlete?: { displayName?: string } }>;
 };
 
-async function loadSummaryEvents(fixture: Fixture): Promise<FixtureEvent[] | null> {
+type SummaryStat = { name?: string; displayValue?: string };
+type SummaryLineup = {
+  team: string;
+  formation: string | null;
+  starters: Array<{ name: string; number: string | null }>;
+  substitutes: Array<{ name: string; number: string | null }>;
+};
+type SummaryExtraStatistics = Pick<FixtureStatistics["home"], "saves" | "offsides" | "blockedShots">;
+type SummaryData = { events: FixtureEvent[] | null; statistics: { home: SummaryExtraStatistics; away: SummaryExtraStatistics } | null; lineups: SummaryLineup[] | null };
+
+async function loadSummary(fixture: Fixture): Promise<SummaryData | null> {
   if (fixture.status === "scheduled") return null;
   const eventId = fixture.id.match(/^espn-(\d+)$/)?.[1];
   if (!eventId) return null;
@@ -285,15 +323,37 @@ async function loadSummaryEvents(fixture: Fixture): Promise<FixtureEvent[] | nul
     const summary = await response.json() as {
       keyEvents?: SummaryPlay[];
       commentary?: Array<{ text?: string; time?: { displayValue?: string }; play?: SummaryPlay }>;
+      boxscore?: { teams?: Array<{ team?: { displayName?: string }; homeAway?: string; statistics?: SummaryStat[] }> };
+      rosters?: Array<{ team?: { displayName?: string }; formation?: string; roster?: Array<{ athlete?: { displayName?: string }; jersey?: string; starter?: boolean }> }>;
     };
+    const statValue = (stats: SummaryStat[] | undefined, name: string) => {
+      const raw = stats?.find((stat) => stat.name === name)?.displayValue;
+      if (raw === undefined) return null;
+      const value = Number(raw.replace(/%/g, ""));
+      return Number.isFinite(value) ? value : null;
+    };
+    const homeTeam = summary.boxscore?.teams?.find((team) => team.homeAway === "home" || team.team?.displayName === fixture.home);
+    const awayTeam = summary.boxscore?.teams?.find((team) => team.homeAway === "away" || team.team?.displayName === fixture.away);
+    const extraStats = homeTeam && awayTeam ? {
+      home: { saves: statValue(homeTeam.statistics, "saves"), offsides: statValue(homeTeam.statistics, "offsides"), blockedShots: statValue(homeTeam.statistics, "blockedShots") },
+      away: { saves: statValue(awayTeam.statistics, "saves"), offsides: statValue(awayTeam.statistics, "offsides"), blockedShots: statValue(awayTeam.statistics, "blockedShots") },
+    } : null;
+    const lineups = summary.rosters?.flatMap((roster): SummaryLineup[] => {
+      const team = roster.team?.displayName;
+      const players = roster.roster ?? [];
+      const starters = players.filter((person) => person.starter && person.athlete?.displayName).map((person) => ({ name: person.athlete!.displayName!, number: person.jersey ?? null }));
+      if (!team || starters.length === 0) return [];
+      return [{ team, formation: roster.formation ?? null, starters, substitutes: players.filter((person) => !person.starter && person.athlete?.displayName).map((person) => ({ name: person.athlete!.displayName!, number: person.jersey ?? null })) }];
+    }) ?? [];
     const plays = [...(summary.keyEvents ?? [])];
     for (const note of summary.commentary ?? []) {
       if (/\bgoal\b.*\b(disallowed|overturned|ruled out)\b|\b(disallowed|overturned|ruled out)\b.*\bgoal\b/i.test(note.text ?? "")) {
         plays.push({ ...note.play, text: note.text, clock: note.play?.clock ?? note.time });
       }
     }
-    if (plays.length === 0) return null;
-    const events = plays.flatMap((play): FixtureEvent[] => {
+    let events: FixtureEvent[] | null = null;
+    if (plays.length > 0) {
+    events = plays.flatMap((play): FixtureEvent[] => {
       const type = `${play.type?.text ?? ""} ${play.type?.type ?? ""}`.toLowerCase();
       const text = play.text ?? play.shortText ?? "";
       const disallowedGoal = /\bgoal\b.*\b(disallowed|overturned|ruled out)\b|\b(disallowed|overturned|ruled out)\b.*\bgoal\b/i.test(`${type} ${text}`);
@@ -337,10 +397,20 @@ async function loadSummaryEvents(fixture: Fixture): Promise<FixtureEvent[] | nul
       `${event.kind}|${event.minute}|${event.team}|${event.player ?? ""}`,
       event,
     ]));
-    return [...deduplicated.values()];
+    events = [...deduplicated.values()];
+    }
+    return { events, statistics: extraStats, lineups: lineups.length ? lineups : null };
   } catch {
     return null;
   }
+}
+
+function mergeStatistics(base: FixtureStatistics | null | undefined, extra: NonNullable<SummaryData["statistics"]>): FixtureStatistics {
+  const empty = { possession: null, shots: null, shotsOnTarget: null, corners: null, fouls: null };
+  return {
+    home: { ...(base?.home ?? empty), ...extra.home },
+    away: { ...(base?.away ?? empty), ...extra.away },
+  };
 }
 
 function normalizeName(name: string): string {
