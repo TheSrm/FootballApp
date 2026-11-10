@@ -184,10 +184,14 @@ function EventDescription({ event }: { event: NonNullable<Fixture["events"]>[num
   return (
     <>
       <span className="inline-flex shrink-0 items-center gap-0.5" role="img" aria-label={eventLabel} title={eventLabel}>
-        {event.kind === "goal" || event.kind === "goal-disallowed" || event.kind === "penalty-missed" ? (
+        {event.kind === "penalty-missed" ? (
+          <PenaltyGoalIcon missed />
+        ) : event.kind === "goal" && event.penalty ? (
+          <PenaltyGoalIcon />
+        ) : event.kind === "goal" || event.kind === "goal-disallowed" ? (
           <FootballEventIcon
             crossed={event.kind !== "goal"}
-            penalty={event.penalty || event.kind === "penalty-missed"}
+            penalty={event.penalty}
           />
         ) : null}
         {event.secondYellow ? (
@@ -202,7 +206,12 @@ function EventDescription({ event }: { event: NonNullable<Fixture["events"]>[num
         ) : null}
       </span>
       <span className="sr-only">{eventLabel}: </span>
-      <span className="min-w-0 truncate">{player}{event.ownGoal ? " · p.p." : ""}</span>
+      <span className="min-w-0">
+        <span className="block truncate">{player}{event.ownGoal ? " · p.p." : ""}</span>
+        {event.assist ? (
+          <span className="block truncate text-[10px] leading-tight text-ink-faint">Asist. {event.assist}</span>
+        ) : null}
+      </span>
     </>
   );
 }
@@ -226,6 +235,25 @@ function FootballEventIcon({ crossed, penalty }: { crossed: boolean; penalty: bo
           <text x="15.5" y="17" textAnchor="middle" fontSize="5.2" fontWeight="700" fill="currentColor">P</text>
         </>
       ) : null}
+    </svg>
+  );
+}
+
+function PenaltyGoalIcon({ missed = false }: { missed?: boolean }) {
+  const iconColor = missed ? "var(--color-signal, #bd3f2a)" : "currentColor";
+  return (
+    <svg
+      viewBox="0 0 26 26"
+      className="size-5 shrink-0 text-ink-soft"
+      fill="none"
+      aria-hidden="true"
+    >
+      <g transform="translate(0 -1.5) scale(1 1.15)">
+        <path d="M7.375 16.5077V10.252C7.375 10.0862 7.44078 9.92726 7.55792 9.80998C7.67506 9.6927 7.83399 9.62671 7.99976 9.62651H17.9995C18.1653 9.62671 18.3242 9.6927 18.4413 9.80998C18.5584 9.92726 18.6243 10.0862 18.6243 10.252V16.5077H20.5V10.252C20.4996 9.58894 20.2362 8.95313 19.7675 8.48407C19.2989 8.015 18.6633 7.75099 18.0002 7.75H7.99976C7.3367 7.75099 6.70111 8.015 6.23247 8.48407C5.76382 8.95313 5.5004 9.58894 5.5 10.252V16.5077H7.375Z" fill={iconColor} />
+        {missed ? (
+          <path d="M15.0603 17.1813L13.7553 15.8748L15.0588 14.5697C15.1684 14.451 15.2278 14.2946 15.2246 14.1331C15.2214 13.9716 15.1559 13.8175 15.0417 13.7033C14.9275 13.589 14.7736 13.5233 14.6121 13.52C14.4506 13.5167 14.294 13.576 14.1753 13.6855L12.8717 14.9905L11.5683 13.6855C11.4495 13.576 11.293 13.5167 11.1315 13.52C10.97 13.5233 10.816 13.589 10.7018 13.7033C10.5876 13.8175 10.5221 13.9716 10.5189 14.1331C10.5158 14.2946 10.5752 14.451 10.6848 14.5697L11.9883 15.8762L10.6833 17.1813C10.5958 17.2688 10.5363 17.3803 10.5122 17.5017C10.488 17.6231 10.5004 17.749 10.5478 17.8633C10.5951 17.9777 10.6753 18.0754 10.7782 18.1443C10.881 18.2131 11.002 18.2499 11.1257 18.25C11.2078 18.2502 11.289 18.234 11.3647 18.2024C11.4405 18.1709 11.5091 18.1246 11.5668 18.0663L12.8717 16.7613L14.1767 18.0663C14.2347 18.1244 14.3035 18.1706 14.3793 18.2021C14.4551 18.2336 14.5364 18.2498 14.6185 18.2498C14.7006 18.2498 14.7819 18.2336 14.8577 18.2021C14.9335 18.1706 15.0024 18.1244 15.0603 18.0663C15.1775 17.9488 15.2434 17.7897 15.2434 17.6237C15.2434 17.4578 15.1775 17.2987 15.0603 17.1813Z" fill={iconColor} />
+        ) : null}
+      </g>
     </svg>
   );
 }
@@ -287,6 +315,9 @@ async function loadSummaryEvents(fixture: Fixture): Promise<FixtureEvent[] | nul
         kind,
         minute: play.clock?.displayValue ?? null,
         player: play.participants?.[0]?.athlete?.displayName ?? null,
+        assist: kind === "goal" && /\bassisted by\b/i.test(text)
+          ? play.participants?.[1]?.athlete?.displayName ?? null
+          : null,
         team: play.team.displayName,
         ownGoal: play.ownGoal ?? /own goal/i.test(type),
         penalty: kind === "penalty-missed" || (play.penaltyKick ?? /penalty/i.test(type)),

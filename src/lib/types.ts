@@ -66,6 +66,7 @@ export type FixtureEvent = {
   kind: "goal" | "goal-disallowed" | "penalty-missed" | "yellow-card" | "red-card";
   minute: string | null;
   player: string | null;
+  assist?: string | null;
   team: string;
   ownGoal: boolean;
   penalty: boolean;
