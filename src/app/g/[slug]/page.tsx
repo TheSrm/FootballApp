@@ -22,7 +22,7 @@ import { leaveGroupAction } from "@/lib/actions";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ j?: string; ver?: string; comp?: string; modo?: string }>;
+  searchParams: Promise<{ j?: string; ver?: string; comp?: string; modo?: string; pagina?: string }>;
 };
 
 const STAGE_NAMES: Record<string, string> = {
@@ -80,7 +80,7 @@ async function GroupContent({
   slug: string;
   group: { id: string; slug: string; name: string; competitions: string[]; ownerId: string | null };
   me: { id: string; name: string; avatar: string | null; googleSub: string | null };
-  searchParams: Promise<{ j?: string; ver?: string; comp?: string; modo?: string }>;
+  searchParams: Promise<{ j?: string; ver?: string; comp?: string; modo?: string; pagina?: string }>;
 }) {
   const noSpoilers = await readNoSpoilers();
 
@@ -142,6 +142,7 @@ async function GroupContent({
       awayScore: fixture.awayScore,
       liveClock: fixture.liveClock,
       livePhase: fixture.livePhase,
+      events: fixture.events ?? [],
       prediction: prediction ? { home: prediction.home, away: prediction.away } : null,
       points: prediction ? pointsFor(prediction, fixture) : null,
     };
@@ -169,7 +170,13 @@ async function GroupContent({
   const upcomingFixtures = groupViews
     .filter((view) => view.status === "scheduled" && Date.parse(view.kickoff) > now)
     .sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
-  const current = upcomingMode ? upcomingFixtures : views.filter((v) => v.matchday === selected);
+  const upcomingPageSize = 8;
+  const upcomingPageCount = Math.max(1, Math.ceil(upcomingFixtures.length / upcomingPageSize));
+  const requestedUpcomingPage = Math.max(1, Number(params.pagina) || 1);
+  const upcomingPage = Math.min(requestedUpcomingPage, upcomingPageCount);
+  const current = upcomingMode
+    ? upcomingFixtures.slice((upcomingPage - 1) * upcomingPageSize, upcomingPage * upcomingPageSize)
+    : views.filter((v) => v.matchday === selected);
 
   // "En juego" = partido con status live, o scheduled cuyo kickoff ya pasó.
   const inProgress = (view: FixtureView) =>
@@ -349,6 +356,29 @@ async function GroupContent({
             </p>
           ) : null}
         </div>
+
+        {upcomingMode && upcomingFixtures.length > upcomingPageSize ? (
+          <nav aria-label="Paginación de próximos partidos" className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
+            <span className="eyebrow">
+              {Math.min((upcomingPage - 1) * upcomingPageSize + 1, upcomingFixtures.length)}–{Math.min(upcomingPage * upcomingPageSize, upcomingFixtures.length)} de {upcomingFixtures.length} partidos
+            </span>
+            <div className="flex items-center gap-3">
+              {upcomingPage > 1 ? (
+                <Link href={`/g/${group.slug}?j=proximos&comp=all&pagina=${upcomingPage - 1}`} className="link-btn">
+                  Anterior
+                </Link>
+              ) : null}
+              <span className="font-mono text-[11px] tabular-nums text-ink-faint">
+                {upcomingPage}/{upcomingPageCount}
+              </span>
+              {upcomingPage < upcomingPageCount ? (
+                <Link href={`/g/${group.slug}?j=proximos&comp=all&pagina=${upcomingPage + 1}`} className="link-btn">
+                  Siguiente
+                </Link>
+              ) : null}
+            </div>
+          </nav>
+        ) : null}
 
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2 border-t border-rule pt-2.5">
           <span className="text-[11px] text-ink-faint">

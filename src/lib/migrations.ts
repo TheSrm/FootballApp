@@ -342,4 +342,11 @@ export const MIGRATIONS: Migration[] = [
       end $$;
     `,
   },
+  {
+    // Eventos destacados del partido (goles y tarjetas) publicados por ESPN.
+    version: "011_fixture_events",
+    sql: `
+      alter table fixtures add column if not exists events jsonb not null default '[]'::jsonb;
+    `,
+  },
 ];

@@ -62,6 +62,15 @@ export type Session = {
 /** Fase en la que está un partido en juego (según ESPN). */
 export type LivePhase = "1T" | "Descanso" | "2T" | "Prórroga" | "Penaltis";
 
+export type FixtureEvent = {
+  kind: "goal" | "yellow-card" | "red-card";
+  minute: string | null;
+  player: string | null;
+  team: string;
+  ownGoal: boolean;
+  penalty: boolean;
+};
+
 export type Fixture = {
   id: string;
   /** Código ESPN de la competición. */
@@ -85,6 +94,7 @@ export type Fixture = {
   /** Minuto en juego tal cual lo da ESPN ("67'", "90'+1'"); null si no juega. */
   liveClock: string | null;
   livePhase: LivePhase | null;
+  events?: FixtureEvent[];
 };
 
 export type Prediction = {

@@ -1,5 +1,5 @@
 ﻿import { applyFixtures, getSyncMeta } from "./db";
-import type { Fixture, LivePhase, MatchStatus, Stage } from "./types";
+import type { Fixture, FixtureEvent, LivePhase, MatchStatus, Stage } from "./types";
 import { COMPETITIONS } from "./competitions";
 import { isSpanishLeague, loadCalendar, officialMatchday } from "./laliga-matchdays";
 
@@ -46,6 +46,17 @@ type EspnEvent = {
         abbreviation?: string;
         logo?: string;
       };
+    }>;
+    details?: Array<{
+      type?: { text?: string };
+      clock?: { displayValue?: string };
+      team?: { id?: string };
+      scoringPlay?: boolean;
+      yellowCard?: boolean;
+      redCard?: boolean;
+      penaltyKick?: boolean;
+      ownGoal?: boolean;
+      athletesInvolved?: Array<{ displayName?: string }>;
     }>;
   }>;
 };
@@ -140,6 +151,29 @@ function toFixture(event: EspnEvent, competition: string): Fixture | null {
     : /(?:2nd|second)\s+leg/i.test(note)
       ? 2
       : null;
+  const teamNames = new Map(
+    (comp?.competitors ?? []).map((competitor) => [competitor.team?.id ?? "", competitor.team?.displayName ?? ""]),
+  );
+  const events: FixtureEvent[] = (comp?.details ?? []).flatMap((detail) => {
+    const type = detail.type?.text?.toLowerCase() ?? "";
+    const kind = detail.scoringPlay || (type.includes("goal") && !type.includes("missed"))
+      ? "goal"
+      : detail.redCard
+        ? "red-card"
+        : detail.yellowCard
+          ? "yellow-card"
+          : null;
+    const team = teamNames.get(detail.team?.id ?? "");
+    if (!kind || !team) return [];
+    return [{
+      kind,
+      minute: detail.clock?.displayValue ?? null,
+      player: detail.athletesInvolved?.[0]?.displayName ?? null,
+      team,
+      ownGoal: detail.ownGoal ?? false,
+      penalty: detail.penaltyKick ?? false,
+    }];
+  });
 
   return {
     id: `espn-${event.id}`,
@@ -161,6 +195,7 @@ function toFixture(event: EspnEvent, competition: string): Fixture | null {
     awayScore: hasScore ? parseScore(away.score) : null,
     liveClock: live.clock,
     livePhase: live.phase,
+    events,
   };
 }
 

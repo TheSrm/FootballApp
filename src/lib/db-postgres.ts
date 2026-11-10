@@ -3,6 +3,7 @@ import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import type {
   DataSource,
   Fixture,
+  FixtureEvent,
   Group,
   LivePhase,
   MatchStatus,
@@ -168,6 +169,7 @@ type FixtureRow = {
   away_score: number | null;
   live_clock: string | null;
   live_phase: LivePhase | null;
+  events: FixtureEvent[] | null;
 };
 
 type PredictionRow = {
@@ -232,6 +234,7 @@ function toFixture(row: FixtureRow): Fixture {
     awayScore: row.away_score,
     liveClock: row.live_clock,
     livePhase: row.live_phase,
+    events: row.events ?? [],
   };
 }
 
@@ -739,7 +742,7 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
 
   const values: unknown[] = [];
   const tuples = fixtures.map((fixture, index) => {
-     const base = index * 17;
+     const base = index * 18;
     const param = (offset: number) => `$${base + offset}`;
     values.push(
       fixture.id,
@@ -759,8 +762,9 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
       fixture.awayScore,
       fixture.liveClock,
       fixture.livePhase,
+      JSON.stringify(fixture.events ?? []),
     );
-     return `(${Array.from({ length: 17 }, (_, i) => param(i + 1)).join(", ")})`;
+     return `(${Array.from({ length: 17 }, (_, i) => param(i + 1)).join(", ")}, ${param(18)}::jsonb)`;
   });
 
   await client.query(
@@ -768,7 +772,7 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
         id, competition, matchday, stage, leg, home, away,
        home_abbr, away_abbr, home_logo, away_logo,
        kickoff, status, home_score, away_score,
-       live_clock, live_phase
+        live_clock, live_phase, events
      ) values ${tuples.join(", ")}
      on conflict (id) do update set
        competition = excluded.competition,
@@ -785,8 +789,9 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
        status = excluded.status,
        home_score = excluded.home_score,
        away_score = excluded.away_score,
-       live_clock = excluded.live_clock,
-       live_phase = excluded.live_phase,
+        live_clock = excluded.live_clock,
+        live_phase = excluded.live_phase,
+        events = excluded.events,
        updated_at = now()`,
     values,
   );

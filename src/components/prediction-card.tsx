@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { savePrediction } from "@/lib/actions";
+import type { FixtureEvent } from "@/lib/types";
 
 export type FixtureView = {
   id: string;
@@ -24,6 +25,7 @@ export type FixtureView = {
   /** Minuto de ESPN ("67'", "90'+1'") y fase ("1T", "Descanso"...). */
   liveClock: string | null;
   livePhase: "1T" | "Descanso" | "2T" | "Prórroga" | "Penaltis" | null;
+  events: FixtureEvent[];
   prediction: { home: number; away: number } | null;
   points: number | null;
 };
@@ -263,6 +265,9 @@ export function PredictionCard({
         {rows.map((row) => {
           const real =
             row.side === "home" ? fixture.homeScore : fixture.awayScore;
+          const rowEvents = hideResult
+            ? []
+            : fixture.events.filter((event) => event.team === row.name);
           const lockedValue = saved
             ? row.side === "home"
               ? saved.home
@@ -275,13 +280,38 @@ export function PredictionCard({
               className="flex items-center gap-2 border-b border-rule/50 py-1 last:border-b-0"
             >
               <Crest src={row.logo} abbr={row.abbr} name={row.name} />
-              <span
-                className={`min-w-0 flex-1 truncate text-[13.5px] ${
-                  row.leads ? "font-bold" : "font-medium"
-                }`}
-              >
-                {row.name}
-              </span>
+              <div className="min-w-0 flex-1">
+                <p
+                  className={`truncate text-[13.5px] ${
+                    row.leads ? "font-bold" : "font-medium"
+                  }`}
+                >
+                  {row.name}
+                </p>
+                {rowEvents.length > 0 ? (
+                  <ul className="mt-0.5 space-y-0.5">
+                    {rowEvents.map((event, index) => (
+                      <li key={`${event.kind}-${event.minute}-${index}`} className="flex min-w-0 items-center gap-1.5 text-[10px] leading-tight text-ink-soft">
+                        <span className="w-7 shrink-0 font-mono tabular-nums text-ink-faint">
+                          {event.minute ?? "–"}
+                        </span>
+                        {event.kind === "goal" ? (
+                          <span aria-label="Gol" title="Gol">⚽</span>
+                        ) : (
+                          <span
+                            aria-label={event.kind === "red-card" ? "Tarjeta roja" : "Tarjeta amarilla"}
+                            title={event.kind === "red-card" ? "Tarjeta roja" : "Tarjeta amarilla"}
+                            className={`h-3 w-2 shrink-0 rounded-[1px] ${event.kind === "red-card" ? "bg-signal" : "bg-[#e1b844]"}`}
+                          />
+                        )}
+                        <span className="min-w-0 truncate">{event.player ?? (event.kind === "goal" ? "Gol" : "Tarjeta")}</span>
+                        {event.ownGoal ? <span className="shrink-0 text-ink-faint">p.p.</span> : null}
+                        {event.penalty ? <span className="shrink-0 text-ink-faint">pen.</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
 
               {editable ? (
                 <Stepper value={row.value} onChange={row.set} label={row.name} />
@@ -319,6 +349,7 @@ export function PredictionCard({
           <PointsStamp points={fixture.points} />
         ) : null}
       </footer>
+
     </article>
   );
 }
