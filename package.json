@@ -9,7 +9,6 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/lib/*.test.ts",
-    "test:matchdays": "tsx --test src/lib/team-names.test.ts src/lib/rfef-matchdays.test.ts",
     "db:reset": "node scripts/reset-db.mjs",
     "predictions:load": "node scripts/load-predictions.mjs",
     "predictions:generate": "node scripts/generate-template.mjs",
@@ -17,7 +16,6 @@
   },
   "dependencies": {
     "next": "16.4.2",
-    "pdf-parse": "^2.4.5",
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
