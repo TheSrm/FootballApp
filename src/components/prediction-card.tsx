@@ -6,6 +6,7 @@ import { savePrediction } from "@/lib/actions";
 
 export type FixtureView = {
   id: string;
+  competition: string;
   matchday: number;
   stage: "league-phase" | "knockout-round-playoffs" | "round-of-16" | "quarterfinals" | "semifinals" | "final";
   leg: 1 | 2 | null;
@@ -129,10 +130,12 @@ function PointsStamp({ points }: { points: number | null }) {
 
 export function PredictionCard({
   fixture,
+  matchdayLabel,
   hideResult = false,
   readOnly = false,
 }: {
   fixture: FixtureView;
+  matchdayLabel?: string;
   hideResult?: boolean;
   readOnly?: boolean;
 }) {
@@ -243,7 +246,9 @@ export function PredictionCard({
   return (
     <article className="py-3">
       <header className="flex items-center justify-between gap-2">
-        <span className="eyebrow">{fixture.kickoffLabel}</span>
+        <span className="eyebrow">
+          {matchdayLabel ? `${matchdayLabel} · ` : ""}{fixture.kickoffLabel}
+        </span>
         {fixture.status === "live" || (started && !finished) ? (
           <span className="eyebrow flex items-center gap-1.5 text-signal">
             <span className="size-1.5 animate-pulse bg-signal" />

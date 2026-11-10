@@ -115,15 +115,17 @@ async function GroupContent({
       ? "all"
       : group.competitions[0];
 
-  // Filtrar fixtures por la competición seleccionada (o todas)
+  // Calendario de la competición seleccionada y calendario completo del grupo.
+  const groupFixtures = fixtures.filter((f) => group.competitions.includes(f.competition));
   const competitionFixtures = isAll
-    ? fixtures.filter((f) => group.competitions.includes(f.competition))
-    : fixtures.filter((f) => f.competition === selectedComp);
+    ? groupFixtures
+    : groupFixtures.filter((f) => f.competition === selectedComp);
 
-  const views: FixtureView[] = competitionFixtures.map((fixture) => {
+  const toFixtureView = (fixture: (typeof fixtures)[number]): FixtureView => {
     const prediction = targetPredictions.get(fixture.id) ?? null;
     return {
       id: fixture.id,
+      competition: fixture.competition,
       matchday: fixture.matchday,
       stage: fixture.stage,
       leg: fixture.leg,
@@ -143,7 +145,9 @@ async function GroupContent({
       prediction: prediction ? { home: prediction.home, away: prediction.away } : null,
       points: prediction ? pointsFor(prediction, fixture) : null,
     };
-  });
+  };
+  const views = competitionFixtures.map(toFixtureView);
+  const groupViews = isAll ? views : groupFixtures.map(toFixtureView);
 
   const matchdays = [...new Set(views.map((v) => v.matchday))].sort((a, b) => a - b);
   const stageByMatchday = new Map<number, Stage>();
@@ -154,14 +158,18 @@ async function GroupContent({
   }
   const tabLabels = buildTabLabels(matchdays, stageByMatchday, legByMatchday);
 
-  const requested = Number((await searchParams).j);
+  const upcomingMode = params.j === "proximos";
+  const requested = Number(params.j);
   const auto =
     matchdays.find((md) =>
       views.some((v) => v.matchday === md && Date.parse(v.kickoff) > Date.now()),
     ) ?? matchdays[matchdays.length - 1];
   const now = Date.now();
   const selected = matchdays.includes(requested) ? requested : auto;
-  const current = views.filter((v) => v.matchday === selected);
+  const upcomingFixtures = groupViews
+    .filter((view) => view.status === "scheduled" && Date.parse(view.kickoff) > now)
+    .sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+  const current = upcomingMode ? upcomingFixtures : views.filter((v) => v.matchday === selected);
 
   // "En juego" = partido con status live, o scheduled cuyo kickoff ya pasó.
   const inProgress = (view: FixtureView) =>
@@ -218,7 +226,19 @@ async function GroupContent({
 
       </header>
 
-      {!isAll && !retroMode ? (
+      {isAll && !retroMode && !upcomingMode ? (
+        <nav className="mt-6 border-b border-rule pb-2">
+          <Link
+            href={`/g/${group.slug}?j=proximos&comp=all`}
+            scroll={false}
+            className="eyebrow transition hover:text-ink"
+          >
+            Próximos partidos de todas las competiciones →
+          </Link>
+        </nav>
+      ) : null}
+
+      {(!isAll || upcomingMode) && !retroMode ? (
       <section className="mt-6">
         {group.competitions.length > 1 ? (
           <nav className="-mx-5 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -255,7 +275,11 @@ async function GroupContent({
 
         <div className="mt-4 flex items-baseline justify-between">
           <h2 className="font-display text-[19px]">
-            {isViewingOther ? `Pronósticos de ${viewedPlayer!.name}` : "Tu jornada"}
+            {isViewingOther
+              ? `Pronósticos de ${viewedPlayer!.name}`
+              : upcomingMode
+                ? "Próximos partidos"
+                : "Tu jornada"}
           </h2>
           <span className="eyebrow">
             {predicted}/{current.length} pronosticados
@@ -277,7 +301,7 @@ async function GroupContent({
         {!isAll ? (
           <nav className="-mx-5 mt-3 flex gap-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {matchdays.map((md) => {
-              const active = md === selected;
+              const active = !upcomingMode && md === selected;
               return (
                 <Link
                   key={md}
@@ -315,11 +339,17 @@ async function GroupContent({
                     ? { ...fixture, homeScore: null, awayScore: null, points: null }
                     : fixture
                 }
+                matchdayLabel={upcomingMode ? upcomingMatchdayLabel(fixture, group.competitions.length > 1) : undefined}
                 hideResult={hideResult}
                 readOnly={isViewingOther}
               />
             );
           })}
+          {upcomingMode && current.length === 0 ? (
+            <p className="py-6 text-center text-[13px] text-ink-faint">
+              No hay partidos pendientes de pronóstico.
+            </p>
+          ) : null}
         </div>
 
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2 border-t border-rule pt-2.5">
@@ -535,4 +565,13 @@ function buildTabLabels(
   }
 
   return labels;
+}
+
+function upcomingMatchdayLabel(fixture: FixtureView, showCompetition: boolean): string {
+  const matchdayLabel = fixture.stage === "league-phase"
+    ? `J${fixture.matchday}`
+    : `${STAGE_NAMES[fixture.stage] ?? fixture.stage}${fixture.leg ? ` · ${fixture.leg === 1 ? "Ida" : "Vuelta"}` : ""}`;
+  return showCompetition
+    ? `${competitionName(fixture.competition)} · ${matchdayLabel}`
+    : matchdayLabel;
 }
