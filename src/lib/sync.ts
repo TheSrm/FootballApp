@@ -2,7 +2,11 @@ import { applyFixtures, getSyncMeta } from "./db";
 import type { Fixture, LivePhase, MatchStatus, Stage } from "./types";
 import { COMPETITIONS } from "./competitions";
 import { PDFParse } from "pdf-parse";
-import { lineMatchesFixture } from "./team-names";
+import {
+  applyRfefMatchdays,
+  parseRfefText,
+  type RfefMatch,
+} from "./rfef-matchdays";
 
 /**
  * Datos reales desde ESPN para múltiples competiciones (Champions, La Liga,
@@ -230,31 +234,9 @@ type FootballDataMatch = {
   awayTeam?: { name?: string | null };
 };
 
-type RfefMatch = {
-  matchday: number;
-  line: string;
-};
-
 function rfefCalendarUrl(code: string, year: number): string | null {
   const file = RFEF_CALENDAR_FILES[code];
   return file ? `https://rfef.es/sites/default/files/${year}-06/${file}` : null;
-}
-
-function parseRfefText(text: string): RfefMatch[] {
-  const matches: RfefMatch[] = [];
-  let matchday: number | null = null;
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    const header = line.match(/^Jornada\s+(\d+)/i);
-    if (header) {
-      matchday = Number(header[1]);
-      continue;
-    }
-    if (matchday !== null && line && !/^#?\s*Campeonato|^Calendario|^\d+\s+\d+\//i.test(line)) {
-      matches.push({ matchday, line });
-    }
-  }
-  return matches;
 }
 
 async function fetchRfefMatchdays(code: string, year: number): Promise<RfefMatch[]> {
@@ -288,31 +270,6 @@ async function fetchRfefMatchdays(code: string, year: number): Promise<RfefMatch
     if (matches.length === 0) throw directError;
     return matches;
   }
-}
-
-function applyRfefMatchdays(fixtures: Fixture[], matches: RfefMatch[]): boolean {
-  let matched = 0;
-  const knownTeams = [...new Set(fixtures.flatMap((fixture) => [fixture.home, fixture.away]))];
-  for (const fixture of fixtures) {
-    const match = matches.find(
-      (candidate) =>
-        // Exige exactamente dos clubes y el orden local/visitante. Rechaza
-        // texto aplanado de una jornada entera y no confunde ida y vuelta.
-        lineMatchesFixture(candidate.line, fixture.home, fixture.away, knownTeams),
-    );
-    if (!match) continue;
-    fixture.matchday = match.matchday;
-    matched += 1;
-  }
-  // Nunca afirmar que el calendario oficial se aplicó si algún encuentro
-  // quedó sin asociar: el fallback aproximado no debe mezclarse con jornadas
-  // oficiales en la misma temporada.
-  const complete = fixtures.length > 0 && matched === fixtures.length;
-  if (!complete) {
-    // Deshacer cualquier jornada parcial antes de que el caller elija fallback.
-    for (const fixture of fixtures) fixture.matchday = 0;
-  }
-  return complete;
 }
 
 function normalizedTeam(value: string): string {

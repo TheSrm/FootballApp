@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/lib/*.test.ts",
+    "test:matchdays": "tsx --test src/lib/team-names.test.ts src/lib/rfef-matchdays.test.ts",
     "db:reset": "node scripts/reset-db.mjs",
     "predictions:load": "node scripts/load-predictions.mjs",
     "predictions:generate": "node scripts/generate-template.mjs",
