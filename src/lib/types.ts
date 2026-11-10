@@ -63,7 +63,7 @@ export type Session = {
 export type LivePhase = "1T" | "Descanso" | "2T" | "Prórroga" | "Penaltis";
 
 export type FixtureEvent = {
-  kind: "goal" | "goal-disallowed" | "yellow-card" | "red-card";
+  kind: "goal" | "goal-disallowed" | "penalty-missed" | "yellow-card" | "red-card";
   minute: string | null;
   player: string | null;
   team: string;

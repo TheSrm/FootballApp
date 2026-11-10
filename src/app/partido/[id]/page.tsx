@@ -167,20 +167,34 @@ function StatisticRow({
 }
 
 function EventDescription({ event }: { event: NonNullable<Fixture["events"]>[number] }) {
-  const isGoal = event.kind === "goal";
-  const label = event.kind === "goal-disallowed"
-    ? `Gol anulado${event.player ? ` · ${event.player}` : ""}`
-    : event.secondYellow
-      ? `Doble amarilla · ${event.player ?? "expulsión"}`
-      : event.player ?? (isGoal ? "Gol" : event.kind === "red-card" ? "Tarjeta roja" : "Tarjeta amarilla");
+  const eventLabel = event.kind === "goal-disallowed"
+    ? "Gol anulado"
+    : event.kind === "penalty-missed"
+      ? "Penalti fallado"
+      : event.secondYellow
+        ? "Expulsión por doble amarilla"
+        : event.kind === "red-card"
+          ? "Tarjeta roja"
+          : event.kind === "yellow-card"
+            ? "Tarjeta amarilla"
+            : event.penalty
+              ? "Penalti marcado"
+              : "Gol";
+  const player = event.player ?? (event.kind === "red-card" ? "Expulsión" : "");
   return (
     <>
-      <span className="inline-flex shrink-0 items-center gap-0.5" aria-hidden="true">
-        {isGoal || event.kind === "goal-disallowed" ? <BallMark crossed={event.kind === "goal-disallowed"} /> : null}
+      <span className="inline-flex shrink-0 items-center gap-0.5" role="img" aria-label={eventLabel} title={eventLabel}>
+        {event.kind === "goal" || event.kind === "goal-disallowed" || event.kind === "penalty-missed" ? (
+          <FootballEventIcon
+            crossed={event.kind !== "goal"}
+            penalty={event.penalty || event.kind === "penalty-missed"}
+          />
+        ) : null}
         {event.secondYellow ? (
           <>
             <span className="h-3.5 w-2 rounded-[1px] bg-[#e1b844]" />
             <span className="h-3.5 w-2 rounded-[1px] bg-[#e1b844]" />
+            <span className="-ml-1 h-3.5 w-2 rounded-[1px] border border-white bg-signal" />
           </>
         ) : event.kind === "red-card" ? (
           <span className="h-3.5 w-2.5 rounded-[1px] bg-signal" />
@@ -188,21 +202,34 @@ function EventDescription({ event }: { event: NonNullable<Fixture["events"]>[num
           <span className="h-3.5 w-2.5 rounded-[1px] bg-[#e1b844]" />
         ) : null}
       </span>
-      <span className="min-w-0 truncate">
-        {label}
-        {event.ownGoal ? " · p.p." : ""}
-        {event.penalty ? " · pen." : ""}
-      </span>
+      <span className="sr-only">{eventLabel}: </span>
+      <span className="min-w-0 truncate">{player}{event.ownGoal ? " · p.p." : ""}</span>
     </>
   );
 }
 
-function BallMark({ crossed }: { crossed: boolean }) {
+function FootballEventIcon({ crossed, penalty }: { crossed: boolean; penalty: boolean }) {
   return (
-    <svg viewBox="0 0 20 20" className="size-3.5" fill="none">
-      <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.4" />
-      <path d="m10 6 2.5 1.8-.95 2.95h-3.1L7.5 7.8 10 6Zm-2.5 1.8L5 7m6.5.8L15 7m-6.55 3.95L6 13m5.55-2.05L14 13m-4 0v3" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
-      {crossed ? <path d="m4 16 12-12" stroke="#bd3f2a" strokeWidth="2" /> : null}
+    <svg
+      viewBox="0 0 20 20"
+      className="size-4 text-ink-soft"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.35" />
+      <path
+        d="m10 6 2.45 1.78-.94 2.9h-3.02l-.94-2.9L10 6Zm-2.45 1.78L5.1 7m6.4.78L14.9 7m-6.41 3.9L6.2 13m5.41-2.1L13.8 13m-3.8 0v2.6"
+        stroke="currentColor"
+        strokeWidth="1.05"
+        strokeLinejoin="round"
+      />
+      {crossed ? <path d="m4 16 12-12" stroke="var(--color-signal, #bd3f2a)" strokeWidth="1.8" /> : null}
+      {penalty ? (
+        <>
+          <circle cx="15.5" cy="15.5" r="4" fill="var(--color-paper, #fff)" />
+          <text x="15.5" y="17" textAnchor="middle" fontSize="5.2" fontWeight="700" fill="currentColor">P</text>
+        </>
+      ) : null}
     </svg>
   );
 }
@@ -246,9 +273,12 @@ async function loadSummaryEvents(fixture: Fixture): Promise<FixtureEvent[] | nul
       const type = `${play.type?.text ?? ""} ${play.type?.type ?? ""}`.toLowerCase();
       const text = play.text ?? play.shortText ?? "";
       const disallowedGoal = /\bgoal\b.*\b(disallowed|overturned|ruled out)\b|\b(disallowed|overturned|ruled out)\b.*\bgoal\b/i.test(`${type} ${text}`);
+      const missedPenalty = /penalt/i.test(type) && /\b(saved|missed|off target|wide)\b/i.test(`${type} ${text}`);
       const secondYellow = /second yellow|second caution/i.test(text);
       const kind = disallowedGoal
         ? "goal-disallowed"
+        : missedPenalty
+          ? "penalty-missed"
         : play.scoringPlay || /\b(goal|own goal|penalty - scored)\b/.test(type)
           ? "goal"
           : play.redCard || type.includes("red-card") || type.includes("red card")
@@ -263,7 +293,7 @@ async function loadSummaryEvents(fixture: Fixture): Promise<FixtureEvent[] | nul
         player: play.participants?.[0]?.athlete?.displayName ?? null,
         team: play.team.displayName,
         ownGoal: play.ownGoal ?? /own goal/i.test(type),
-        penalty: play.penaltyKick ?? /penalty/i.test(type),
+        penalty: kind === "penalty-missed" || (play.penaltyKick ?? /penalty/i.test(type)),
         secondYellow: kind === "red-card" && secondYellow,
         description: kind === "goal-disallowed" ? text : undefined,
       }];
