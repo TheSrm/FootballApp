@@ -7,9 +7,11 @@ import { toggleNoSpoilersAction } from "@/lib/actions";
 export function SpoilerToggle({
   initial,
   hiding,
+  settingsMode = false,
 }: {
   initial: boolean;
   hiding: boolean;
+  settingsMode?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -23,7 +25,9 @@ export function SpoilerToggle({
 
   // Texto que refleja el estado actual y la acción al pulsar.
   let label: string;
-  if (!initial) {
+  if (settingsMode) {
+    label = `Sin spoilers: ${initial ? "activado" : "desactivado"}`;
+  } else if (!initial) {
     label = "Sin spoilers";
   } else if (hiding) {
     label = "Ver resultados";

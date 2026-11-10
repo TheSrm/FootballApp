@@ -35,9 +35,9 @@ export default async function HomePage({
   const authError = auth ? (AUTH_ERRORS[auth] ?? null) : null;
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10 sm:py-14">
-      <header>
-        <div className="flex items-baseline justify-between gap-3 border-b border-ink/20 pb-2">
+    <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10 text-center sm:py-14">
+      <header className="flex flex-col items-center">
+        <div className="flex w-full items-baseline justify-between gap-3 border-b border-ink/20 pb-2 text-left">
           <span className="eyebrow">Champions League · Fase liga</span>
           <span className="eyebrow">{seasonLabel()}</span>
         </div>
@@ -55,9 +55,10 @@ export default async function HomePage({
       </header>
 
       <div className="mt-10 border-t border-rule pt-8">
+        <div className="mx-auto w-full max-w-md text-center">
         {identity ? (
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border border-rule bg-card px-4 py-3">
-            <div className="flex items-center gap-3">
+          <div className="mb-8 flex flex-wrap items-center justify-center gap-3 border border-rule bg-card px-4 py-3 text-center">
+            <div className="flex items-center gap-3 text-left">
               {identity.picture ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -92,7 +93,7 @@ export default async function HomePage({
           </div>
         ) : googleEnabled ? (
           <div className="mb-8">
-            <GoogleButton />
+            <GoogleButton className="min-h-11 text-[12px] tracking-[0.08em]" />
             <div className="my-7 flex items-center gap-3">
               <span className="h-px flex-1 bg-rule" />
               <span className="eyebrow">o crea el grupo con tu nombre</span>
@@ -102,43 +103,30 @@ export default async function HomePage({
         ) : null}
 
         {authError ? (
-          <p className="mb-6 border-l-2 border-signal pl-2 text-[12px] leading-snug text-signal">
+          <p className="mx-auto mb-6 max-w-sm border-t-2 border-signal pt-2 text-[12px] leading-snug text-signal">
             {authError}
           </p>
         ) : null}
 
         <LandingForms defaultName={identity?.name ?? ""} />
+        </div>
       </div>
 
       <section className="mt-12 grid gap-6 border-t border-rule pt-6 sm:grid-cols-3 sm:gap-8">
         {[
-          {
-            step: "01",
-            title: "Crea el grupo",
-            text: "Diez segundos. Sin instalar nada.",
-          },
-          {
-            step: "02",
-            title: "Comparte el enlace",
-            text: "Quien lo abra entra directo a la porra.",
-          },
-          {
-            step: "03",
-            title: "A por el pique",
-            text: "Tres puntos por marcador exacto, uno por acertar el ganador.",
-          },
+          { step: "01", title: "Crea el grupo", text: "Diez segundos. Sin instalar nada." },
+          { step: "02", title: "Comparte el enlace", text: "Quien lo abra entra directo a la porra." },
+          { step: "03", title: "A por el pique", text: "Tres puntos por marcador exacto, uno por acertar el ganador." },
         ].map((item) => (
           <div key={item.step}>
             <span className="font-mono text-[11px] text-ink-faint">{item.step}</span>
             <h2 className="mt-1 font-display text-[17px] leading-snug">{item.title}</h2>
-            <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">
-              {item.text}
-            </p>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">{item.text}</p>
           </div>
         ))}
       </section>
 
-      <footer className="mt-12 flex items-baseline justify-between border-t border-rule pt-3">
+      <footer className="mt-12 flex flex-col items-center justify-center gap-2 border-t border-rule pt-4 text-center">
         <span className="eyebrow">Hecho para el pique entre colegas</span>
         <Link
           href="/reglas"

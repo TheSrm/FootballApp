@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getCurrentPlayer, readIdentity, readNoSpoilers, readPendingIdentity } from "@/lib/auth";
+import { getCurrentPlayer, readNoSpoilers, readPendingIdentity } from "@/lib/auth";
 import { getFixtures, getGroupBySlug, getPlayers, getPredictions, getSyncMeta } from "@/lib/db";
 import { formatKickoff, formatRelative } from "@/lib/format";
 import { buildEvolution, buildStandings, pointsFor } from "@/lib/scoring";
@@ -14,12 +14,10 @@ import { EvolutionChart } from "@/components/evolution-chart";
 import { JoinCard } from "@/components/join-card";
 import { LiveRefresh } from "@/components/live-refresh";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
-import { NotificationToggle } from "@/components/notification-toggle";
 import { PredictionCard, type FixtureView } from "@/components/prediction-card";
 import { RetroactivePanel } from "@/components/retroactive-panel";
 import { RefreshButton } from "@/components/refresh-button";
 import { ShareButton } from "@/components/share-button";
-import { SpoilerToggle } from "@/components/spoiler-toggle";
 import { leaveGroupAction } from "@/lib/actions";
 
 type PageProps = {
@@ -84,7 +82,6 @@ async function GroupContent({
   me: { id: string; name: string; avatar: string | null; googleSub: string | null };
   searchParams: Promise<{ j?: string; ver?: string; comp?: string; modo?: string }>;
 }) {
-  const identity = await readIdentity();
   const noSpoilers = await readNoSpoilers();
 
   // Datos reales: sincronizamos en background sin bloquear el render.
@@ -172,8 +169,7 @@ async function GroupContent({
     (view.status === "scheduled" && Date.parse(view.kickoff) <= now);
 
   // Sin spoilers: se oculta solo mientras haya partidos en juego.
-  const anyInProgressSelected = current.some(inProgress);
-  const hideMatchday = noSpoilers && anyInProgressSelected;
+  const hideMatchday = noSpoilers && current.some(inProgress);
 
   const anyInProgressAny = matchdays.some((matchday) => {
     const games = views.filter((view) => view.matchday === matchday);
@@ -206,55 +202,26 @@ async function GroupContent({
         <h1 className="mt-3 font-display text-[32px] leading-[1.02] tracking-tight sm:text-[38px]">
           {group.name}
         </h1>
-        <p className="mt-1 text-[12px] text-ink-soft">
-          {group.competitions.map(competitionName).join(" · ")}
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-soft">
+          <span>{group.competitions.map(competitionName).join(" · ")}</span>
+          <span aria-hidden="true" className="text-ink-faint">·</span>
+          <span>{players.length} {players.length === 1 ? "jugador" : "jugadores"}</span>
         </p>
 
-        <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-ink-soft">
-          <span>
-            {players.length} {players.length === 1 ? "jugador" : "jugadores"}
-          </span>
-          <span className="flex flex-wrap items-baseline gap-2">
-            <span className="flex items-baseline gap-1.5">
-              {me.avatar ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={me.avatar}
-                  alt=""
-                  width={18}
-                  height={18}
-                  className="size-[18px] translate-y-0.5 rounded-full"
-                />
-              ) : null}
-              Juegas como <b className="font-medium text-ink">{me.name}</b>
-            </span>
-            {isGoogleEnabled() && !me.googleSub ? (
-              <a
-                href="/api/auth/google?link=1"
-                className="link-btn"
-              >
-                Vincular Google
-              </a>
+        <div className="mt-3 border-t border-rule pt-2.5 text-[12px] text-ink-soft">
+          <Link href="/perfil" className="inline-flex max-w-full items-center gap-1.5 transition hover:text-ink">
+            {me.avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={me.avatar}
+                alt=""
+                width={18}
+                height={18}
+                className="size-[18px] shrink-0 rounded-full"
+              />
             ) : null}
-            {identity ? (
-              <Link
-                href="/porras"
-                className="link-btn"
-              >
-                Mis porras
-              </Link>
-            ) : null}
-            <SpoilerToggle initial={noSpoilers} hiding={anyInProgressSelected} />
-            <NotificationToggle />
-            <form action={leaveGroupAction}>
-              <button
-                type="submit"
-                className="link-btn signal"
-              >
-                Salir
-              </button>
-            </form>
-          </span>
+            Juegas como <b className="font-medium text-ink">{me.name}</b>
+          </Link>
         </div>
       </header>
 
@@ -480,6 +447,9 @@ async function GroupContent({
         <span className="text-[10px] text-ink-faint">
           {meta.source === "espn" ? "Calendario y resultados: ESPN" : "Sin conexión con ESPN"}
         </span>
+        <form action={leaveGroupAction}>
+          <button type="submit" className="link-btn signal">Salir del grupo</button>
+        </form>
       </footer>
     </main>
   );
