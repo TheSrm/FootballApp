@@ -1,9 +1,10 @@
-# La Porra · Champions
+# La Porra · Fútbol
 
-Webapp para pronosticar los resultados de la Champions con amigos. Sin
-instalaciones: se crea un grupo, se comparte el enlace y cada uno mete sus
-marcadores antes del pitido inicial. Los partidos y los resultados se actualizan
-solos con datos reales.
+Webapp para pronosticar partidos de fútbol con amigos. Actualmente admite
+Champions, Primera y Hypermotion. Se crea una porra, se comparte el enlace y
+cada persona introduce sus marcadores antes del pitido inicial. Los partidos y
+los resultados se actualizan con datos reales de ESPN y, para las ligas
+españolas, con el calendario oficial de LaLiga.
 
 ## Arrancar
 
@@ -13,7 +14,7 @@ npm run dev
 ```
 
 Abre http://localhost:3000. No hace falta configurar nada para probar: la app
-descarga el calendario real de la Champions en el primer arranque.
+usa el almacenamiento JSON local y descarga los calendarios al sincronizar.
 
 El almacenamiento JSON local coordina las escrituras de la aplicación mediante
 un directorio de bloqueo en el sistema de archivos compartido. Si un proceso se
@@ -40,10 +41,10 @@ Para verificar los cambios: `npm test`, `npm run typecheck`, `npm run lint` y
   partido, no al empezar la jornada. Se valida en el servidor.
 - **En directo**: mientras se juega, la ficha muestra el minuto y la fase que
   publica ESPN (`1T`, `Descanso`, `2T`, prórroga o penaltis).
-- **Sin spoilers**: el interruptor de la cabecera oculta los marcadores, la
-  clasificación y la evolución mientras la jornada tenga algún partido sin
-  terminar. Se destapan solos al acabar el último; la preferencia se guarda en
-  una cookie del navegador.
+- **Sin spoilers**: el modo oculta los marcadores, eventos, estadísticas,
+  clasificación y evolución de una jornada mientras quede algún partido sin
+  terminar. También se aplica al detalle del partido y a la carga retroactiva.
+  La preferencia se guarda en una cookie del navegador.
 - **Evolución**: gráfica de puntos acumulados jornada a jornada, con una línea
   por jugador y el total de cada uno.
 - **Puntuación**: 3 pts marcador exacto, 1 pt acertar el ganador (o el empate),
@@ -53,13 +54,15 @@ Para verificar los cambios: `npm test`, `npm run typecheck`, `npm run lint` y
 
 ## Datos: cada cuánto se actualizan
 
-- Fuente: endpoint público de ESPN para `uefa.champions` (sin API key).
+- Fuente: endpoints públicos de ESPN para `uefa.champions`, `esp.1` y `esp.2`
+  (sin API key).
 - **Automático**: al abrir el grupo se comprueba la antigüedad de los datos y se
   sincroniza si tienen más de **10 minutos**. Cuando hay un partido en juego el
   margen baja a **90 segundos** y la página se refresca sola cada **2 minutos**.
 - **Manual**: botón «Actualizar» en la ficha de la jornada.
 - **Cron** (recomendado en producción): `GET /api/sync` cada 10-15 minutos,
-  protegido con `CRON_SECRET`.
+  protegido obligatoriamente con `CRON_SECRET`. Las notificaciones usan
+  `GET /api/notify` y la misma protección.
 
 La sincronización trae calendario completo (fase liga, playoff, octavos,
 cuartos, semis y final), horarios, estado (programado / en juego / final) y
@@ -80,7 +83,8 @@ conservando el calendario y los pronósticos anteriores.
 ### Champions: temporada desconocida y transición segura
 
 Los partidos y pronósticos de temporadas anteriores se conservan; la vista
-normal usa la temporada activa de cada competición. Los partidos antiguos sin
+normal usa la temporada activa de cada competición. La interfaz todavía no
+incluye un selector para navegar por temporadas históricas. Los partidos antiguos sin
 temporada identificada permanecen sin clasificar: no se deduce su temporada por
 la fecha. Si ESPN omite un ID de Champions que ya estaba guardado y no tiene
 temporada conocida, la sincronización se bloquea para revisión. No uses
@@ -88,8 +92,7 @@ temporada conocida, la sincronización se bloquea para revisión. No uses
 
 La migración de Postgres añade una columna nullable y un índice. Antes de
 desplegarla, pruébala con datos sintéticos en una base o rama aislada y verifica
-una copia de seguridad. El histórico se conserva en el almacén; la interfaz aún
-no incluye un selector para consultarlo.
+una copia de seguridad.
 
 Las plantillas nuevas de pronósticos incluyen `fixtureId`, `competition` y
 `season` (también cuando es `null`). La carga comprueba que identifican el mismo
@@ -162,33 +165,46 @@ cargar después. El script solo admite partidos ya terminados, se salta el cierr
 del kickoff y no toca los resultados: los puntos se recalculan solos con el
 marcador real de ESPN.
 
-1. Copia `scripts/predictions.example.json` y rellena los marcadores. Para un
-   jugador concreto:
+1. Genera una plantilla con los partidos terminados de una jornada:
 
-   ```json
-   {
-     "group": "E62ED",
-     "player": "Sergio",
-     "matches": [
-       { "fixture": "Real Madrid - Bayern", "score": "2-1" },
-       { "fixture": "Inter - Arsenal", "score": "0-2" }
-     ]
-   }
+   ```bash
+   node scripts/generate-template.mjs --matchday 3 --group E62ED --player Sergio --output predictions.json
    ```
 
-   Para varios jugadores a la vez, cambia `player`/`score` por un mapa
-   `scores` por partido:
+   La plantilla incluye la identidad del partido (`fixtureId`, competición y
+   temporada), por lo que no debe reutilizarse después de cambiar de temporada.
+   Para un jugador concreto, su contenido tiene esta forma:
+
+    ```json
+    {
+      "group": "E62ED",
+      "player": "Sergio",
+      "matchdays": [{
+        "matchday": 3,
+        "matches": [
+          { "fixtureId": "espn-123", "competition": "uefa.champions", "season": 2026,
+            "fixture": "Real Madrid - Bayern", "score": "2-1" }
+        ]
+      }]
+    }
+    ```
+
+    También admite varios jugadores mediante `scores`:
 
    ```json
-   {
-     "group": "E62ED",
-     "matches": [
-       {
-         "fixture": "Real Madrid - Bayern",
-         "scores": { "Sergio": "2-1", "Inés": "1-1" }
-       }
-     ]
-   }
+    {
+      "group": "E62ED",
+      "matchdays": [{
+        "matchday": 3,
+        "matches": [{
+          "fixtureId": "espn-123",
+          "competition": "uefa.champions",
+          "season": 2026,
+          "fixture": "Real Madrid - Bayern",
+          "scores": { "Sergio": "2-1", "Inés": "1-1" }
+        }]
+      }]
+    }
    ```
 
 2. Primero en seco, luego de verdad:
@@ -207,8 +223,8 @@ marcador real de ESPN.
   nombre puede ser corto («Inés») si no hay otra ficha que coincida.
 - Los partidos con `score` vacío se ignoran, así puedes rellenar la plantilla
   poco a poco y volver a ejecutarla.
-- `fixture` va como «Local - Visitante», con el nombre completo o la abreviatura.
-  Si hay varios partidos entre los mismos equipos, añade `"matchday": 2`.
+- Las plantillas generadas usan `fixtureId`, competición y temporada. Las
+  plantillas antiguas basadas solo en nombres se rechazan cuando son ambiguas.
 - Por defecto no pisa un pronóstico que ya exista; usa `--overwrite` si quieres
   reemplazarlo.
 - Se puede agrupar por jornadas con `"matchdays": [{ "matchday": 2, "matches":
@@ -253,7 +269,7 @@ Google pueda jugar en varias:
 - `fixtures`: calendario de ESPN (id de ESPN como clave).
 - `predictions`: marcador de una ficha para un partido, `(membership_id,
   fixture_id)`.
-- `settings` / `sync_runs`: última sincronización e historial del cron.
+- `settings`: última sincronización y temporadas activas por competición.
 
 Define siempre `APP_URL` con el dominio real; si no, el redirect de Google
 apunta a localhost.
@@ -265,6 +281,8 @@ npm run dev              # desarrollo
 npm run build            # build de producción
 npm run lint             # eslint
 npm run typecheck        # tsc
+npm test                 # pruebas unitarias y de scripts
+npm run calendar:verify  # verifica los calendarios españoles frente a ESPN
 npm run db:reset         # borra grupos y pronósticos (JSON local o Postgres)
 npm run predictions:load -- fichero.json           # pronósticos atrasados
 node scripts/load-predictions.mjs fichero.json --simular   # ver sin escribir
@@ -274,4 +292,4 @@ node scripts/load-predictions.mjs fichero.json --simular   # ver sin escribir
 
 - Pronóstico de campeón y pichichi como bonus.
 - Ver los pronósticos del resto cuando el partido ya ha empezado.
-- Notificación push cuando falta 1 hora para el cierre.
+- Selector visual para consultar temporadas históricas conservadas.
