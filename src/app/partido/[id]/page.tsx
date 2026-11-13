@@ -155,35 +155,49 @@ type Lineup = NonNullable<NonNullable<Awaited<ReturnType<typeof loadSummary>>>["
 
 function FormationPitch({ lineup }: { lineup: Lineup }) {
   const rows = [
-    lineup.starters.filter((player) => isPosition(player.position, "goalkeeper")),
-    lineup.starters.filter((player) => isPosition(player.position, "defender")),
-    lineup.starters.filter((player) => isPosition(player.position, "midfielder")),
-    lineup.starters.filter((player) => isPosition(player.position, "attacker")),
-  ].filter((row) => row.length > 0);
+    { label: "Portero", players: lineup.starters.filter((player) => isPosition(player.position, "goalkeeper")) },
+    { label: "Defensa", players: lineup.starters.filter((player) => isPosition(player.position, "defender")) },
+    { label: "Medios", players: lineup.starters.filter((player) => isPosition(player.position, "midfielder")) },
+    { label: "Ataque", players: lineup.starters.filter((player) => isPosition(player.position, "attacker")) },
+  ].filter((row) => row.players.length > 0).reverse();
 
   return (
     <div className="mt-4">
       <p className="eyebrow mb-2">Once inicial</p>
-      <div className="relative overflow-hidden rounded border border-[#8cb58b] bg-[#dcebd8] px-2 py-3">
-        <div className="pointer-events-none absolute inset-x-2 top-1/2 border-t border-[#a5c5a1]" />
-        <div className="pointer-events-none absolute inset-x-1/4 top-1/2 h-8 -translate-y-1/2 rounded-full border border-[#a5c5a1]" />
-        <div className="relative grid min-h-[220px] grid-rows-[repeat(4,minmax(0,1fr))] gap-1">
-          {rows.map((row, rowIndex) => (
-            <div key={rowIndex} className="flex items-center justify-center gap-1.5 sm:gap-2">
-              {row.map((player) => (
-                <span key={`${player.number}-${player.name}`} className="flex min-w-0 max-w-[31%] flex-col items-center text-center">
-                  <span className="flex size-7 items-center justify-center rounded-full border border-ink/20 bg-paper font-mono text-[10px] font-semibold text-ink shadow-sm">
+      <div className="relative overflow-hidden rounded-[5px] border border-[#719c70] bg-[#b9d9b3] px-2 py-3 shadow-inner sm:px-4">
+        <div className="pointer-events-none absolute inset-2 rounded-[3px] border border-white/60" />
+        <div className="pointer-events-none absolute inset-x-2 top-1/2 border-t border-white/50" />
+        <div className="pointer-events-none absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/50" />
+        <div className="pointer-events-none absolute inset-x-[28%] bottom-2 h-9 border border-b-0 border-white/50" />
+        <div className="pointer-events-none absolute inset-x-[28%] top-2 h-9 border border-t-0 border-white/50" />
+        <div className="relative grid min-h-[286px] grid-rows-[repeat(4,minmax(0,1fr))] gap-1 py-2 sm:min-h-[320px]">
+          {rows.map((row) => (
+            <div key={row.label} className="grid grid-cols-5 items-center gap-0.5">
+              {row.players.map((player, index) => (
+                <span
+                  key={`${player.number}-${player.name}`}
+                  className="col-span-1 col-start-[var(--slot)] flex min-w-0 flex-col items-center text-center"
+                  style={{ "--slot": playerSlot(index, row.players.length) } as React.CSSProperties}
+                >
+                  <span className={`flex size-7 items-center justify-center rounded-full border font-mono text-[10px] font-bold shadow-sm sm:size-8 ${row.label === "Portero" ? "border-[#a65f37] bg-[#f0c39b] text-[#693719]" : "border-ink/20 bg-paper text-ink"}`}>
                     {player.number ?? "·"}
                   </span>
-                  <span className="mt-0.5 truncate text-[9px] leading-tight text-ink">{player.name}</span>
+                  <span className="mt-0.5 max-w-[4.2rem] truncate text-[9px] font-medium leading-tight text-ink sm:max-w-[5rem] sm:text-[10px]">{player.name}</span>
                 </span>
               ))}
             </div>
           ))}
         </div>
+        <div className="absolute bottom-1 left-3 text-[8px] font-semibold uppercase tracking-[0.16em] text-ink/45">Portería</div>
+        <div className="absolute right-3 top-1 text-[8px] font-semibold uppercase tracking-[0.16em] text-ink/45">Ataque</div>
       </div>
     </div>
   );
+}
+
+function playerSlot(index: number, count: number): number {
+  if (count <= 1) return 3;
+  return Math.round((index * 4) / (count - 1)) + 1;
 }
 
 function isPosition(position: string | null, kind: "goalkeeper" | "defender" | "midfielder" | "attacker") {
