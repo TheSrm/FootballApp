@@ -85,7 +85,7 @@ export function NotificationToggle() {
       title={
         subscribed
           ? "Desactivar notificaciones"
-          : "Activar notificaciones de partidos de Champions"
+          : "Activar notificaciones de partidos"
       }
     >
       {loading ? "…" : subscribed ? "Notificaciones: ON" : "Activar notificaciones"}

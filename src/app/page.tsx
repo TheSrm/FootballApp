@@ -38,14 +38,14 @@ export default async function HomePage({
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10 text-center sm:py-14">
       <header className="flex flex-col items-center">
         <div className="flex w-full items-baseline justify-between gap-3 border-b border-ink/20 pb-2 text-left">
-          <span className="eyebrow">Champions League · Fase liga</span>
+          <span className="eyebrow">Fútbol</span>
           <span className="eyebrow">{seasonLabel()}</span>
         </div>
 
         <h1 className="mt-6 font-display text-[50px] leading-[0.9] tracking-tight sm:text-[68px]">
           La porra
           <br />
-          de la Champions
+          de fútbol
         </h1>
 
         <p className="mt-5 max-w-md text-[14px] leading-relaxed text-ink-soft">

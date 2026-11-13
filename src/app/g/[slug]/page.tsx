@@ -164,7 +164,7 @@ async function GroupContent({
       <header className="border-b border-ink/20 pb-4">
         <div className="flex items-center justify-between gap-3">
           <Link href="/" className="eyebrow transition hover:text-ink">
-            La Porra · Champions
+            La Porra · Fútbol
           </Link>
           <div className="flex items-center gap-3">
             <ShareButton

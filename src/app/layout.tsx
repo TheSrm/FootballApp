@@ -5,7 +5,7 @@ import { SwRegister } from "@/components/sw-register";
 export const metadata: Metadata = {
   title: "La Porra",
   description:
-    "Pronostica los resultados de la Champions con tus amigos, sin registro y sin apps raras.",
+    "Pronostica partidos de fútbol con tus amigos, sin registro y sin apps raras.",
   applicationName: "La Porra",
 };
 

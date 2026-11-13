@@ -1,6 +1,6 @@
 // Service worker para notificaciones push de "La Porra".
 self.addEventListener("push", (event) => {
-  let data = { title: "La Porra", body: "Hay partidos de Champions hoy. ¡Haz tus pronósticos!" };
+  let data = { title: "La Porra", body: "Hay partidos hoy. ¡Haz tus pronósticos!" };
   try {
     if (event.data) data = event.data.json();
   } catch {
@@ -11,7 +11,7 @@ self.addEventListener("push", (event) => {
       body: data.body,
       icon: "/icon.svg",
       badge: "/icon.svg",
-      tag: "la-porra-champions",
+      tag: "la-porra-partidos",
       renotify: true,
       data: { url: "/" },
     }),
