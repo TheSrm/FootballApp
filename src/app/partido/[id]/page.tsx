@@ -154,12 +154,7 @@ export default async function MatchPage({
 type Lineup = NonNullable<NonNullable<Awaited<ReturnType<typeof loadSummary>>>["lineups"]>[number];
 
 function FormationPitch({ lineup }: { lineup: Lineup }) {
-  const rows = [
-    { label: "Portero", players: lineup.starters.filter((player) => isPosition(player.position, "goalkeeper")) },
-    { label: "Defensa", players: lineup.starters.filter((player) => isPosition(player.position, "defender")) },
-    { label: "Medios", players: lineup.starters.filter((player) => isPosition(player.position, "midfielder")) },
-    { label: "Ataque", players: lineup.starters.filter((player) => isPosition(player.position, "attacker")) },
-  ].filter((row) => row.players.length > 0).reverse();
+  const rows = formationRows(lineup);
 
   return (
     <div className="mt-4">
@@ -182,7 +177,7 @@ function FormationPitch({ lineup }: { lineup: Lineup }) {
                   <span className={`flex size-7 items-center justify-center rounded-full border font-mono text-[10px] font-bold shadow-sm sm:size-8 ${row.label === "Portero" ? "border-[#a65f37] bg-[#f0c39b] text-[#693719]" : "border-ink/20 bg-paper text-ink"}`}>
                     {player.number ?? "·"}
                   </span>
-                  <span className="mt-0.5 max-w-[4.2rem] truncate text-[9px] font-medium leading-tight text-ink sm:max-w-[5rem] sm:text-[10px]">{player.name}</span>
+                  <span className="mt-0.5 line-clamp-2 min-h-[1.35rem] max-w-[4.5rem] break-words px-0.5 text-[9px] font-medium leading-[0.7rem] text-ink sm:max-w-[5.5rem] sm:text-[10px] sm:leading-3">{player.name}</span>
                 </span>
               ))}
             </div>
@@ -193,6 +188,54 @@ function FormationPitch({ lineup }: { lineup: Lineup }) {
       </div>
     </div>
   );
+}
+
+function formationRows(lineup: Lineup) {
+  const goalkeeper = lineup.starters.filter((player) => isPosition(player.position, "goalkeeper"));
+  const outfield = lineup.starters.filter((player) => !isPosition(player.position, "goalkeeper"));
+  const counts = (lineup.formation ?? "").split("-").map(Number).filter((value) => Number.isInteger(value) && value > 0);
+  if (counts.length === 0 || counts.reduce((sum, value) => sum + value, 0) !== outfield.length) {
+    return [
+      { label: "Ataque", players: outfield.filter((player) => isPosition(player.position, "attacker")) },
+      { label: "Medios", players: outfield.filter((player) => isPosition(player.position, "midfielder")) },
+      { label: "Defensa", players: outfield.filter((player) => isPosition(player.position, "defender")) },
+      { label: "Portero", players: goalkeeper },
+    ].filter((row) => row.players.length > 0).map((row) => ({ ...row, players: [...row.players].sort(byFormationPlace) }));
+  }
+
+  const defenders = outfield.filter((player) => isPosition(player.position, "defender"));
+  const attackers = outfield.filter((player) => isPosition(player.position, "attacker"));
+  const midfielders = outfield.filter((player) => isPosition(player.position, "midfielder"));
+  const rows = [{ label: "Portero", players: goalkeeper }];
+  const remaining = [...outfield];
+  const take = (pool: typeof outfield, count: number) => pool.filter((player) => {
+    const index = remaining.indexOf(player);
+    if (index < 0 || count <= 0) return false;
+    remaining.splice(index, 1);
+    count--;
+    return true;
+  });
+
+  const orderedCounts = [...counts];
+  const defense = take(defenders, orderedCounts.shift() ?? 0);
+  const middleRows = orderedCounts.slice(0, -1).map((count) => {
+    const wide = midfielders.filter((player) => /^(LM|RM|LW|RW|WM)/.test(player.position ?? ""));
+    return take(wide.length >= count ? wide : midfielders, count);
+  });
+  const attack = take(attackers, orderedCounts.at(-1) ?? 0);
+  const built = [
+    { label: "Ataque", players: attack },
+    ...[...middleRows].reverse().map((players, index) => ({ label: index === 0 ? "Medios" : "Línea", players })),
+    { label: "Defensa", players: defense },
+  ];
+  if (remaining.length) built.push({ label: "Línea", players: remaining });
+  return [...built, rows[0]]
+    .filter((row) => row.players.length > 0)
+    .map((row) => ({ ...row, players: [...row.players].sort(byFormationPlace) }));
+}
+
+function byFormationPlace(a: Lineup["starters"][number], b: Lineup["starters"][number]) {
+  return (a.formationPlace ?? Number.MAX_SAFE_INTEGER) - (b.formationPlace ?? Number.MAX_SAFE_INTEGER);
 }
 
 function playerSlot(index: number, count: number): number {
