@@ -167,12 +167,11 @@ function FormationPitch({ lineup }: { lineup: Lineup }) {
         <div className="pointer-events-none absolute inset-x-[28%] top-2 h-9 border border-t-0 border-white/50" />
         <div className="relative grid min-h-[286px] grid-rows-[repeat(4,minmax(0,1fr))] gap-1 py-2 sm:min-h-[320px]">
           {rows.map((row) => (
-            <div key={row.label} className="grid grid-cols-5 items-center gap-0.5">
-              {row.players.map((player, index) => (
+            <div key={row.label} className={`flex items-center justify-center ${rowSpacing(row.players.length)}`}>
+              {row.players.map((player) => (
                 <span
                   key={`${player.number}-${player.name}`}
-                  className="col-span-1 col-start-[var(--slot)] flex min-w-0 flex-col items-center text-center"
-                  style={{ "--slot": playerSlot(index, row.players.length) } as React.CSSProperties}
+                  className={`flex min-w-0 flex-col items-center text-center ${rowPlayerWidth(row.players.length)}`}
                 >
                   <span className={`flex size-7 items-center justify-center rounded-full border font-mono text-[10px] font-bold shadow-sm sm:size-8 ${row.label === "Portero" ? "border-[#a65f37] bg-[#f0c39b] text-[#693719]" : "border-ink/20 bg-paper text-ink"}`}>
                     {player.number ?? "·"}
@@ -238,16 +237,17 @@ function byFormationPlace(a: Lineup["starters"][number], b: Lineup["starters"][n
   return (a.formationPlace ?? Number.MAX_SAFE_INTEGER) - (b.formationPlace ?? Number.MAX_SAFE_INTEGER);
 }
 
-function playerSlot(index: number, count: number): number {
-  const slots: Record<number, number[]> = {
-    1: [3],
-    2: [2, 3],
-    3: [2, 3, 4],
-    4: [1, 2, 4, 5],
-    5: [1, 2, 3, 4, 5],
-  };
-  const row = slots[count] ?? slots[5];
-  return row[Math.min(index, row.length - 1)];
+function rowSpacing(count: number): string {
+  if (count <= 2) return "gap-3 sm:gap-5";
+  if (count === 3) return "gap-1 sm:gap-2";
+  return "gap-0.5 sm:gap-1";
+}
+
+function rowPlayerWidth(count: number): string {
+  if (count <= 2) return "w-20 sm:w-24";
+  if (count === 3) return "w-[29%]";
+  if (count === 4) return "w-[24%]";
+  return "w-[19%]";
 }
 
 function isPosition(position: string | null, kind: "goalkeeper" | "defender" | "midfielder" | "attacker") {
