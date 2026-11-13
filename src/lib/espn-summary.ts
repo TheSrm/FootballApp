@@ -19,7 +19,7 @@ type SummaryStat = { name?: string; displayValue?: string };
 type SummaryLineup = {
   team: string;
   formation: string | null;
-  starters: Array<{ name: string; number: string | null }>;
+  starters: Array<{ name: string; number: string | null; position: string | null; formationPlace: number | null }>;
   substitutes: Array<{ name: string; number: string | null }>;
 };
 type SummaryExtraStatistics = Pick<FixtureStatistics["home"], "saves" | "offsides" | "blockedShots">;
@@ -39,7 +39,7 @@ export async function loadSummary(fixture: Fixture): Promise<SummaryData | null>
       keyEvents?: SummaryPlay[];
       commentary?: Array<{ text?: string; time?: { displayValue?: string }; play?: SummaryPlay }>;
       boxscore?: { teams?: Array<{ team?: { displayName?: string }; homeAway?: string; statistics?: SummaryStat[] }> };
-      rosters?: Array<{ team?: { displayName?: string }; formation?: string; roster?: Array<{ athlete?: { displayName?: string }; jersey?: string; starter?: boolean }> }>;
+      rosters?: Array<{ team?: { displayName?: string }; formation?: string; roster?: Array<{ athlete?: { displayName?: string }; jersey?: string; starter?: boolean; position?: { abbreviation?: string }; formationPlace?: string }> }>;
     };
     const statValue = (stats: SummaryStat[] | undefined, name: string) => {
       const raw = stats?.find((stat) => stat.name === name)?.displayValue;
@@ -56,7 +56,12 @@ export async function loadSummary(fixture: Fixture): Promise<SummaryData | null>
     const lineups = summary.rosters?.flatMap((roster): SummaryLineup[] => {
       const team = roster.team?.displayName;
       const players = roster.roster ?? [];
-      const starters = players.filter((person) => person.starter && person.athlete?.displayName).map((person) => ({ name: person.athlete!.displayName!, number: person.jersey ?? null }));
+      const starters = players.filter((person) => person.starter && person.athlete?.displayName).map((person) => ({
+        name: person.athlete!.displayName!,
+        number: person.jersey ?? null,
+        position: person.position?.abbreviation ?? null,
+        formationPlace: person.formationPlace ? Number(person.formationPlace) || null : null,
+      }));
       if (!team || starters.length === 0) return [];
       return [{ team, formation: roster.formation ?? null, starters, substitutes: players.filter((person) => !person.starter && person.athlete?.displayName).map((person) => ({ name: person.athlete!.displayName!, number: person.jersey ?? null })) }];
     }) ?? [];

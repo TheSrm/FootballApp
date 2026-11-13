@@ -137,10 +137,7 @@ export default async function MatchPage({
               <div key={lineup.team} className="min-w-0">
                 <h3 className="truncate text-[12px] font-semibold">{lineup.team}</h3>
                 {lineup.formation ? <p className="mt-1 text-[11px] text-ink-faint">{lineup.formation}</p> : null}
-                <p className="eyebrow mt-4">Titulares</p>
-                <ul className="mt-2 space-y-1.5 text-[12px]">
-                  {lineup.starters.map((person) => <li key={`${person.number}-${person.name}`} className="flex gap-2"><span className="w-5 shrink-0 font-mono text-ink-faint">{person.number ?? "·"}</span><span className="min-w-0 truncate">{person.name}</span></li>)}
-                </ul>
+                <FormationPitch lineup={lineup} />
                 {lineup.substitutes.length ? <><p className="eyebrow mt-4">Suplentes</p><ul className="mt-2 space-y-1.5 text-[12px]">{lineup.substitutes.map((person) => <li key={`${person.number}-${person.name}`} className="flex gap-2"><span className="w-5 shrink-0 font-mono text-ink-faint">{person.number ?? "·"}</span><span className="min-w-0 truncate">{person.name}</span></li>)}</ul></> : null}
               </div>
             ))}
@@ -152,6 +149,49 @@ export default async function MatchPage({
       </>}
     </main>
   );
+}
+
+type Lineup = NonNullable<NonNullable<Awaited<ReturnType<typeof loadSummary>>>["lineups"]>[number];
+
+function FormationPitch({ lineup }: { lineup: Lineup }) {
+  const rows = [
+    lineup.starters.filter((player) => isPosition(player.position, "goalkeeper")),
+    lineup.starters.filter((player) => isPosition(player.position, "defender")),
+    lineup.starters.filter((player) => isPosition(player.position, "midfielder")),
+    lineup.starters.filter((player) => isPosition(player.position, "attacker")),
+  ].filter((row) => row.length > 0);
+
+  return (
+    <div className="mt-4">
+      <p className="eyebrow mb-2">Once inicial</p>
+      <div className="relative overflow-hidden rounded border border-[#8cb58b] bg-[#dcebd8] px-2 py-3">
+        <div className="pointer-events-none absolute inset-x-2 top-1/2 border-t border-[#a5c5a1]" />
+        <div className="pointer-events-none absolute inset-x-1/4 top-1/2 h-8 -translate-y-1/2 rounded-full border border-[#a5c5a1]" />
+        <div className="relative grid min-h-[220px] grid-rows-[repeat(4,minmax(0,1fr))] gap-1">
+          {rows.map((row, rowIndex) => (
+            <div key={rowIndex} className="flex items-center justify-center gap-1.5 sm:gap-2">
+              {row.map((player) => (
+                <span key={`${player.number}-${player.name}`} className="flex min-w-0 max-w-[31%] flex-col items-center text-center">
+                  <span className="flex size-7 items-center justify-center rounded-full border border-ink/20 bg-paper font-mono text-[10px] font-semibold text-ink shadow-sm">
+                    {player.number ?? "·"}
+                  </span>
+                  <span className="mt-0.5 truncate text-[9px] leading-tight text-ink">{player.name}</span>
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function isPosition(position: string | null, kind: "goalkeeper" | "defender" | "midfielder" | "attacker") {
+  const value = (position ?? "").toUpperCase();
+  if (kind === "goalkeeper") return ["G", "GK"].includes(value);
+  if (kind === "defender") return /^(CB|CD|LB|RB|LWB|RWB|WB|DF)/.test(value);
+  if (kind === "attacker") return /^(FW|ST|CF|LW|RW|W|F|AT)/.test(value);
+  return !["G", "GK"].includes(value) && !/^(CB|CD|LB|RB|LWB|RWB|WB|DF|FW|ST|CF|LW|RW|W|F|AT)/.test(value);
 }
 
 function Team({ name, logo }: { name: string; logo: string | null }) {

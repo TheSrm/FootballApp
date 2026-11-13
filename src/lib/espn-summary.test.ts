@@ -28,14 +28,14 @@ test("procesa eventos anulados, estadísticas y alineaciones", async () => {
           { homeAway: "home", statistics: [{ name: "saves", displayValue: "2" }] },
           { homeAway: "away", statistics: [{ name: "offsides", displayValue: "3" }] },
         ] },
-        rosters: [{ team: { displayName: "Casa" }, formation: "4-4-2", roster: [{ starter: true, jersey: "1", athlete: { displayName: "Jugador" } }] }],
+          rosters: [{ team: { displayName: "Casa" }, formation: "4-4-2", roster: [{ starter: true, jersey: "1", formationPlace: "1", position: { abbreviation: "G" }, athlete: { displayName: "Jugador" } }] }],
       });
     };
     const summary = await loadSummary(fixture);
     assert.deepEqual(summary?.events?.map((event) => event.kind), ["goal-disallowed"]);
     assert.equal(summary?.statistics?.home.saves, 2);
     assert.equal(summary?.statistics?.away.offsides, 3);
-    assert.deepEqual(summary?.lineups?.[0].starters, [{ name: "Jugador", number: "1" }]);
+    assert.deepEqual(summary?.lineups?.[0].starters, [{ name: "Jugador", number: "1", position: "G", formationPlace: 1 }]);
     assert.equal(mergeStatistics(null, summary!.statistics!).home.saves, 2);
   } finally {
     globalThis.fetch = originalFetch;
