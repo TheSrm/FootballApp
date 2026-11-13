@@ -239,8 +239,15 @@ function byFormationPlace(a: Lineup["starters"][number], b: Lineup["starters"][n
 }
 
 function playerSlot(index: number, count: number): number {
-  if (count <= 1) return 3;
-  return Math.round((index * 4) / (count - 1)) + 1;
+  const slots: Record<number, number[]> = {
+    1: [3],
+    2: [2, 4],
+    3: [2, 3, 4],
+    4: [1, 2, 4, 5],
+    5: [1, 2, 3, 4, 5],
+  };
+  const row = slots[count] ?? slots[5];
+  return row[Math.min(index, row.length - 1)];
 }
 
 function isPosition(position: string | null, kind: "goalkeeper" | "defender" | "midfielder" | "attacker") {
