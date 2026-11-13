@@ -99,6 +99,8 @@ export type FixtureStatistics = {
 
 export type Fixture = {
   id: string;
+  /** Año de temporada confirmado por el proveedor; ausente en datos legados. */
+  season?: number | null;
   /** Código ESPN de la competición. */
   competition: string;
   /** Número de jornada/tanda dentro de la fase. */
@@ -136,6 +138,15 @@ export type Prediction = {
 
 export type DataSource = "espn" | "fallback";
 
+export type PushSubscription = {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  membershipId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 /** Forma del backend JSON (el mismo modelo que las tablas de Postgres). */
 export type Db = {
   accounts: Account[];
@@ -144,9 +155,15 @@ export type Db = {
   groups: Group[];
   fixtures: Fixture[];
   predictions: Prediction[];
+  pushSubscriptions?: PushSubscription[];
   /** Última sincronización correcta con la API, en ISO. */
   lastSync: string | null;
   source: DataSource;
+  /** Temporada ESPN confirmada para el calendario de Champions, si se conoce. */
+  championsSeason?: number;
+  activeSeasons?: Record<string, number>;
+  /** Inicio de la última sincronización ESPN aplicada (milisegundos Unix). */
+  syncStartedAt?: number;
 };
 
 export type Standing = {

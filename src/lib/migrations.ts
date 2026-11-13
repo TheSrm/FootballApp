@@ -49,7 +49,6 @@ export const MIGRATIONS: Migration[] = [
   },
 
   {
-    // Esquema nuevo.
     version: "002_schema",
     sql: `
       create table if not exists accounts (
@@ -308,7 +307,6 @@ export const MIGRATIONS: Migration[] = [
     `,
   },
   {
-    // Combinaciones de competiciones: un grupo puede tener varias.
     version: "008_competitions_array",
     sql: `
       alter table groups add column if not exists competitions text[];
@@ -318,8 +316,7 @@ export const MIGRATIONS: Migration[] = [
     `,
   },
   {
-    // Propietario del grupo (quien lo creó). Solo el owner puede cargar
-    // pronósticos retroactivos.
+    // Propietario del grupo (quien lo creó).
     version: "009_group_owner",
     sql: `
       alter table groups add column if not exists owner_id uuid references memberships(id) on delete set null;
@@ -354,6 +351,13 @@ export const MIGRATIONS: Migration[] = [
     version: "012_fixture_statistics",
     sql: `
       alter table fixtures add column if not exists statistics jsonb;
+    `,
+  },
+  {
+    version: "013_fixture_season",
+    sql: `
+      alter table fixtures add column if not exists season integer;
+      create index if not exists fixtures_competition_season_idx on fixtures (competition, season);
     `,
   },
 ];

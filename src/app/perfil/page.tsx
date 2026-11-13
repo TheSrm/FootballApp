@@ -78,8 +78,8 @@ export default async function ProfilePage() {
         <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">Ajustes para este navegador.</p>
         <div className="mt-3 divide-y divide-rule border-y border-rule">
           <div className="flex min-h-11 items-center justify-between gap-3 py-2">
-            <span className="text-[13px]">Ocultar resultados en directo</span>
-            <SpoilerToggle initial={noSpoilers} hiding={false} settingsMode />
+            <span className="text-[13px]">Ocultar resultados hasta el fin de la jornada</span>
+            <SpoilerToggle initial={noSpoilers} />
           </div>
           <div className="flex min-h-11 items-center justify-between gap-3 py-2">
             <span className="text-[13px]">Avisos de partidos</span>

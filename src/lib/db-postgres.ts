@@ -16,6 +16,7 @@ import type { GoogleIdentity } from "./google";
 import { fallbackDb } from "./fallback";
 import { makeSlug } from "./slugs";
 import { MIGRATIONS } from "./migrations";
+import { classifyLegacy, validateFixtures, type LegacySeason } from "./fixture-safety";
 
 /**
  * Backend de producción: Postgres. Se activa en cuanto existe DATABASE_URL
@@ -154,6 +155,7 @@ type PlayerRow = {
 
 type FixtureRow = {
   id: string;
+  season: number | null;
   competition: string;
   matchday: number;
   stage: Stage;
@@ -220,6 +222,7 @@ function toPlayer(row: PlayerRow): Player {
 function toFixture(row: FixtureRow): Fixture {
   return {
     id: row.id,
+    season: row.season ?? null,
     competition: row.competition,
     matchday: row.matchday,
     stage: row.stage,
@@ -254,9 +257,11 @@ function toPrediction(row: PredictionRow): Prediction {
 
 /* --- Grupos y personas --------------------------------------------------- */
 
+const GROUP_COLUMNS = "id, slug, name, competition, competitions, owner_id, created_at";
+
 export async function getGroupBySlug(slug: string): Promise<Group | null> {
   const rows = await query<GroupRow>(
-    "select id, slug, name, competition, competitions, created_at from groups where slug = $1",
+    `select ${GROUP_COLUMNS} from groups where slug = $1`,
     [slug],
   );
   return rows[0] ? toGroup(rows[0]) : null;
@@ -265,7 +270,7 @@ export async function getGroupBySlug(slug: string): Promise<Group | null> {
 export async function getGroupById(id: string): Promise<Group | null> {
   if (!isUuid(id)) return null;
   const rows = await query<GroupRow>(
-    "select id, slug, name, competition, competitions, owner_id, created_at from groups where id = $1",
+    `select ${GROUP_COLUMNS} from groups where id = $1`,
     [id],
   );
   return rows[0] ? toGroup(rows[0]) : null;
@@ -433,7 +438,6 @@ export async function createGroup(
         [accountId, group.id, playerName],
       );
 
-      // El creador es el owner
       await client.query(
         "update groups set owner_id = $1 where id = $2",
         [membership.rows[0].id, group.id],
@@ -634,9 +638,12 @@ export async function deleteSession(sessionId: string): Promise<void> {
 
 /* --- Calendario y pronósticos -------------------------------------------- */
 
-export async function getFixtures(): Promise<Fixture[]> {
+export async function getFixtures(season?: number | null): Promise<Fixture[]> {
   const rows = await query<FixtureRow>(
-    "select * from fixtures order by kickoff asc",
+    `select f.* from fixtures f left join settings s on s.key = 'sync'
+      where f.season is not distinct from case when $1::boolean then $2::int
+        else (s.value->'activeSeasons'->>f.competition)::int end order by f.kickoff asc`,
+    [season !== undefined, season ?? null],
   );
   return rows.map(toFixture);
 }
@@ -695,15 +702,18 @@ export async function getSyncMeta(): Promise<{
   };
 }
 
-export async function getPredictions(groupId: string): Promise<Prediction[]> {
+export async function getPredictions(groupId: string, season?: number | null): Promise<Prediction[]> {
   if (!isUuid(groupId)) return [];
   const rows = await query<PredictionRow>(
     `select m.group_id, p.membership_id, p.fixture_id,
             p.home_goals, p.away_goals, p.updated_at
        from predictions p
        join memberships m on m.id = p.membership_id
-      where m.group_id = $1`,
-    [groupId],
+       join fixtures f on f.id = p.fixture_id
+       left join settings s on s.key = 'sync'
+      where m.group_id = $1 and f.season is not distinct from
+        case when $2::boolean then $3::int else (s.value->'activeSeasons'->>f.competition)::int end`,
+    [groupId, season !== undefined, season ?? null],
   );
   return rows.map(toPrediction);
 }
@@ -711,25 +721,44 @@ export async function getPredictions(groupId: string): Promise<Prediction[]> {
 export async function applyFixtures(
   fixtures: Fixture[],
   source: DataSource,
+  season?: number,
+  syncStartedAt?: number,
+  legacySeasons: LegacySeason[] = [],
 ): Promise<void> {
   await ensureSchema();
   const client = await getPool().connect();
   try {
     await client.query("begin");
-    await insertFixtures(client, fixtures);
-    // Los partidos que ya no están en el calendario se van, y con ellos sus
-    // pronósticos (on delete cascade).
-    const competitions = [...new Set(fixtures.map((f) => f.competition))];
-    await client.query(
-      "delete from fixtures where competition = any($1::text[]) and not (id = any($2::text[]))",
-      [competitions, fixtures.map((fixture) => fixture.id)],
+    // Serializa también instancias distintas y escritores de fixtures durante la comprobación.
+    await client.query("lock table fixtures in share row exclusive mode");
+    const settings = await client.query<{ value: { activeSeasons?: Record<string, number>; syncStartedAt?: number } }>(
+      "select value from settings where key = 'sync'",
     );
+    const previousStart = settings.rows[0]?.value?.syncStartedAt;
+    if (syncStartedAt !== undefined && previousStart !== undefined && syncStartedAt <= previousStart) {
+      throw new Error("Sincronización ESPN obsoleta");
+    }
+    const existing = await client.query<{ id: string; competition: string; season: number | null }>(
+      "select id, competition, season from fixtures",
+    );
+    classifyLegacy(existing.rows, fixtures, season, legacySeasons);
+    validateFixtures(existing.rows, fixtures, season);
+    if (source === "espn" && season !== undefined && fixtures.some((f) => (settings.rows[0]?.value?.activeSeasons?.[f.competition] ?? season) > season)) {
+      throw new Error("No se puede retroceder la temporada activa");
+    }
+    for (const item of legacySeasons) {
+      await client.query("update fixtures set season = $1 where id = $2 and season is null", [item.season, item.id]);
+    }
+    await insertFixtures(client, fixtures.map((f) => ({ ...f, season: season ?? null })));
+    const active = source === "espn" && season !== undefined
+      ? Object.fromEntries(fixtures.map((f) => [f.competition, season])) : {};
     await client.query(
       `insert into settings (key, value, updated_at)
-       values ('sync', jsonb_build_object('lastSync', now(), 'source', $1::text), now())
+       values ('sync', jsonb_build_object('lastSync', now(), 'source', $1::text, 'activeSeasons', $2::jsonb) || $3::jsonb, now())
        on conflict (key) do update
-         set value = excluded.value, updated_at = excluded.updated_at`,
-      [source],
+         set value = coalesce(settings.value, '{}'::jsonb) || excluded.value ||
+           jsonb_build_object('activeSeasons', coalesce(settings.value->'activeSeasons', '{}'::jsonb) || $2::jsonb), updated_at = excluded.updated_at`,
+      [source, JSON.stringify(active), JSON.stringify(syncStartedAt === undefined ? {} : { syncStartedAt })],
     );
     await client.query("commit");
   } catch (error) {
@@ -745,7 +774,7 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
 
   const values: unknown[] = [];
   const tuples = fixtures.map((fixture, index) => {
-     const base = index * 19;
+     const base = index * 20;
     const param = (offset: number) => `$${base + offset}`;
     values.push(
       fixture.id,
@@ -767,8 +796,9 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
       fixture.livePhase,
       JSON.stringify(fixture.events ?? []),
       JSON.stringify(fixture.statistics ?? null),
+      fixture.season ?? null,
     );
-     return `(${Array.from({ length: 17 }, (_, i) => param(i + 1)).join(", ")}, ${param(18)}::jsonb, ${param(19)}::jsonb)`;
+     return `(${Array.from({ length: 17 }, (_, i) => param(i + 1)).join(", ")}, ${param(18)}::jsonb, ${param(19)}::jsonb, ${param(20)})`;
   });
 
   await client.query(
@@ -776,7 +806,7 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
         id, competition, matchday, stage, leg, home, away,
        home_abbr, away_abbr, home_logo, away_logo,
        kickoff, status, home_score, away_score,
-        live_clock, live_phase, events, statistics
+         live_clock, live_phase, events, statistics, season
      ) values ${tuples.join(", ")}
      on conflict (id) do update set
        competition = excluded.competition,
@@ -796,7 +826,8 @@ async function insertFixtures(client: PoolClient, fixtures: Fixture[]) {
         live_clock = excluded.live_clock,
         live_phase = excluded.live_phase,
         events = excluded.events,
-        statistics = excluded.statistics,
+         statistics = excluded.statistics,
+         season = excluded.season,
        updated_at = now()`,
     values,
   );

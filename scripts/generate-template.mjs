@@ -9,10 +9,9 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import { activeFixturesSql, activeJsonFixtures, groupCompetitions } from "./active-fixtures.mjs";
 
-// --- args ---
 const argv = process.argv.slice(2);
-const flags = {};
 const values = {};
 for (let i = 0; i < argv.length; i++) {
   if (argv[i].startsWith("--")) {
@@ -20,8 +19,6 @@ for (let i = 0; i < argv.length; i++) {
     if (["matchday", "group", "player", "output"].includes(key)) {
       values[key] = argv[i + 1];
       i++;
-    } else {
-      flags[key] = true;
     }
   }
 }
@@ -36,27 +33,25 @@ if (!matchday || !groupSlug) {
   process.exit(1);
 }
 
-// --- DB access ---
-let fixtures, groups;
+let fixtures;
 if (process.env.DATABASE_URL) {
-  // Use pg directly
   const { Pool } = await import("pg");
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const client = await pool.connect();
   try {
-    const gRes = await client.query("select id, slug from groups where slug = $1", [groupSlug]);
+    const gRes = await client.query("select id, slug, competition, competitions from groups where slug = $1", [groupSlug]);
     if (gRes.rows.length === 0) { console.error(`Grupo '${groupSlug}' no encontrado`); process.exit(1); }
-    const groupId = gRes.rows[0].id;
     const fRes = await client.query(
-      "select * from fixtures where matchday = $1 order by kickoff asc",
-      [matchday]
+      `select f.* from fixtures f left join settings s on s.key = 'sync'
+       where ${activeFixturesSql} and f.matchday = $2 order by f.kickoff asc`,
+      [groupCompetitions(gRes.rows[0]), matchday]
     );
     fixtures = fRes.rows.map(r => ({
+      id: r.id, competition: r.competition, season: r.season ?? null,
       home: r.home, away: r.away, status: r.status,
       homeScore: r.home_score, awayScore: r.away_score,
       kickoff: r.kickoff, matchday: r.matchday,
     }));
-    groups = gRes.rows;
   } finally {
     client.release();
     await pool.end();
@@ -67,10 +62,11 @@ if (process.env.DATABASE_URL) {
   const data = JSON.parse(raw);
   const group = data.groups?.find(g => g.slug === groupSlug);
   if (!group) { console.error(`Grupo '${groupSlug}' no encontrado`); process.exit(1); }
-  fixtures = (data.fixtures || [])
+  fixtures = activeJsonFixtures(data, group)
     .filter(f => f.matchday === matchday)
     .sort((a, b) => a.kickoff.localeCompare(b.kickoff))
     .map(f => ({
+      id: f.id, competition: f.competition ?? "uefa.champions", season: f.season ?? null,
       home: f.home, away: f.away, status: f.status,
       homeScore: f.homeScore, awayScore: f.awayScore,
       kickoff: f.kickoff, matchday: f.matchday,
@@ -91,6 +87,9 @@ const template = {
     {
       matchday: matchday,
       matches: finished.map(f => ({
+        fixtureId: f.id,
+        competition: f.competition,
+        season: f.season,
         fixture: `${f.home} - ${f.away}`,
         score: "",
       })),

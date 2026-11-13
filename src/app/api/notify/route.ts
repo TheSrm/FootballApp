@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import webpush from "web-push";
-import { getPushSubscriptions, getFixtures } from "@/lib/db";
+import { deletePushSubscription, getPushSubscriptions, getFixtures } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
@@ -20,7 +20,6 @@ export async function GET(request: NextRequest) {
 
   webpush.setVapidDetails(subject, publicKey, privateKey);
 
-  // Check if there are matches today or tomorrow
   const fixtures = await getFixtures();
   const now = Date.now();
   const tomorrow = now + 24 * 60 * 60 * 1000;
@@ -38,8 +37,8 @@ export async function GET(request: NextRequest) {
   let failed = 0;
 
   const payload = JSON.stringify({
-    title: "⚽ La Porra · Champions",
-    body: `Hoy hay ${upcoming.length} partido${upcoming.length > 1 ? "s" : ""} de Champions. ¡Haz tus pronósticos antes del pitido!`,
+    title: "⚽ La Porra",
+    body: `Hay ${upcoming.length} partido${upcoming.length > 1 ? "s" : ""} próxim${upcoming.length > 1 ? "os" : "o"}. ¡Haz tus pronósticos antes del pitido!`,
   });
 
   for (const sub of subs) {
@@ -51,9 +50,8 @@ export async function GET(request: NextRequest) {
       sent++;
     } catch (err) {
       failed++;
-      // Remove invalid subscriptions (410 Gone)
-      if ((err as any)?.statusCode === 410) {
-        await (await import("@/lib/db")).deletePushSubscription(sub.endpoint);
+      if (typeof err === "object" && err !== null && "statusCode" in err && err.statusCode === 410) {
+        await deletePushSubscription(sub.endpoint);
       }
     }
   }

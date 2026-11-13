@@ -1,36 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { savePrediction } from "@/lib/actions";
-import type { FixtureEvent, FixtureStatistics } from "@/lib/types";
-
-export type FixtureView = {
-  id: string;
-  competition: string;
-  statistics: FixtureStatistics | null;
-  matchday: number;
-  stage: "league-phase" | "knockout-round-playoffs" | "round-of-16" | "quarterfinals" | "semifinals" | "final";
-  leg: 1 | 2 | null;
-  home: string;
-  away: string;
-  homeAbbr: string | null;
-  awayAbbr: string | null;
-  homeLogo: string | null;
-  awayLogo: string | null;
-  kickoff: string;
-  kickoffLabel: string;
-  status: "scheduled" | "live" | "finished";
-  homeScore: number | null;
-  awayScore: number | null;
-  /** Minuto de ESPN ("67'", "90'+1'") y fase ("1T", "Descanso"...). */
-  liveClock: string | null;
-  livePhase: "1T" | "Descanso" | "2T" | "Prórroga" | "Penaltis" | null;
-  events: FixtureEvent[];
-  prediction: { home: number; away: number } | null;
-  points: number | null;
-};
+import type { FixtureView } from "@/lib/fixture-view";
+import { enqueuePredictionSave } from "@/lib/prediction-save-queue";
 
 type SaveState = "idle" | "pending" | "saved" | "error";
 
@@ -138,13 +113,31 @@ export function PredictionCard({
   detailsHref,
   hideResult = false,
   readOnly = false,
-}: {
+  playerId,
+}: PredictionCardProps) {
+  return (
+    <PredictionCardContent
+      key={`${fixture.id}:${playerId}:${readOnly ? "read" : "edit"}`}
+      fixture={fixture}
+      matchdayLabel={matchdayLabel}
+      detailsHref={detailsHref}
+      hideResult={hideResult}
+      readOnly={readOnly}
+      playerId={playerId}
+    />
+  );
+}
+
+type PredictionCardProps = {
   fixture: FixtureView;
   matchdayLabel?: string;
   detailsHref: string;
   hideResult?: boolean;
   readOnly?: boolean;
-}) {
+  playerId: string;
+};
+
+function PredictionCardContent({ fixture, matchdayLabel, detailsHref, hideResult = false, readOnly = false, playerId }: PredictionCardProps) {
   const router = useRouter();
   const started = useStarted(fixture.kickoff);
   const [home, setHome] = useState(fixture.prediction?.home ?? 0);
@@ -153,7 +146,7 @@ export function PredictionCard({
   const [touched, setTouched] = useState(false);
   const [state, setState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const version = useRef(0);
 
   const editable = !readOnly && fixture.status === "scheduled" && !started;
   const finished = fixture.status === "finished";
@@ -165,31 +158,64 @@ export function PredictionCard({
       ? Math.sign(fixture.homeScore - fixture.awayScore)
       : 0;
 
-  // Autoguardado: medio segundo después del último toque.
+  // Autoguardado: 600 ms después del último toque.
   useEffect(() => {
     if (!touched || !editable) return;
+    const currentVersion = version.current;
+    let active = true;
     const timer = setTimeout(() => {
-      startTransition(async () => {
-        const result = await savePrediction(fixture.id, home, away);
-        if (result.ok) {
-          setSaved({ home, away });
-          setState("saved");
-          router.refresh();
-        } else {
+      void enqueuePredictionSave(
+        fixture.id,
+        () => version.current === currentVersion,
+        () => savePrediction(fixture.id, home, away, playerId),
+        (result) => {
+          if (!active) return;
+          if (result.ok) {
+            setSaved({ home, away });
+            setState("saved");
+          } else {
+            setState("error");
+            setError(result.error);
+          }
+        },
+        () => {
+          if (!active) return;
           setState("error");
-          setError(result.error);
-        }
-      });
+          setError("No se pudo guardar");
+        },
+        (result) => {
+          if (result.ok) router.refresh();
+        },
+      );
     }, 600);
 
-    return () => clearTimeout(timer);
-  }, [home, away, touched, editable, fixture.id, router, startTransition]);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [home, away, touched, editable, fixture.id, playerId, router]);
 
   useEffect(() => {
     if (state !== "saved") return;
     const timer = setTimeout(() => setState("idle"), 2500);
     return () => clearTimeout(timer);
   }, [state]);
+
+  const changeHome = useCallback((next: number) => {
+    if (next === home) return;
+    version.current++;
+    setTouched(true);
+    setState("pending");
+    setHome(next);
+  }, [home]);
+
+  const changeAway = useCallback((next: number) => {
+    if (next === away) return;
+    version.current++;
+    setTouched(true);
+    setState("pending");
+    setAway(next);
+  }, [away]);
 
   const rows = [
     {
@@ -198,11 +224,6 @@ export function PredictionCard({
       abbr: fixture.homeAbbr,
       logo: fixture.homeLogo,
       value: home,
-      set: (next: number) => {
-        setTouched(true);
-        setState("pending");
-        setHome(next);
-      },
       leads: winner > 0,
     },
     {
@@ -211,11 +232,6 @@ export function PredictionCard({
       abbr: fixture.awayAbbr,
       logo: fixture.awayLogo,
       value: away,
-      set: (next: number) => {
-        setTouched(true);
-        setState("pending");
-        setAway(next);
-      },
       leads: winner < 0,
     },
   ];
@@ -227,7 +243,7 @@ export function PredictionCard({
         : `Tu pronóstico ${fixture.prediction.home}-${fixture.prediction.away}`
       : "Sin pronóstico"
     : editable
-      ? isPending || state === "pending"
+      ? state === "pending"
         ? "Guardando…"
         : state === "saved"
           ? "Guardado"
@@ -272,10 +288,11 @@ export function PredictionCard({
           const visibleRedCards = fixture.status !== "scheduled" && !hideResult
             ? fixture.events.filter((event) => event.kind === "red-card" && event.team === row.name)
             : [];
-          const lockedValue = saved
+          const lockedPrediction = readOnly ? fixture.prediction : saved;
+          const lockedValue = lockedPrediction
             ? row.side === "home"
-              ? saved.home
-              : saved.away
+              ? lockedPrediction.home
+              : lockedPrediction.away
             : null;
 
           return (
@@ -303,7 +320,7 @@ export function PredictionCard({
               </div>
 
               {editable ? (
-                <Stepper value={row.value} onChange={row.set} label={row.name} />
+                <Stepper value={row.value} onChange={row.side === "home" ? changeHome : changeAway} label={row.name} />
               ) : hideResult ? (
                 <span
                   aria-label="Resultado oculto"

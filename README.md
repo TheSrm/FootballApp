@@ -15,6 +15,18 @@ npm run dev
 Abre http://localhost:3000. No hace falta configurar nada para probar: la app
 descarga el calendario real de la Champions en el primer arranque.
 
+El almacenamiento JSON local coordina las escrituras de la aplicación mediante
+un directorio de bloqueo en el sistema de archivos compartido. Si un proceso se
+interrumpe mientras escribe, puede dejar el bloqueo; antes de retirarlo hay que
+confirmar que no queda ningún escritor activo. Para despliegues con réplicas usa
+PostgreSQL. Los scripts de administración no comparten el bloqueo: detén la
+aplicación y otros escritores antes de usarlos y haz una copia de seguridad.
+La creación inicial del JSON requiere que el sistema de archivos permita enlaces
+duros dentro del directorio de datos.
+
+Para verificar los cambios: `npm test`, `npm run typecheck`, `npm run lint` y
+`npm run build`.
+
 ## Cómo funciona
 
 - **Identidad**: puedes entrar con Google (opcional) o simplemente con tu
@@ -64,6 +76,32 @@ La temporada 2026/27 incluye un respaldo validado en
 devuelve un calendario inválido, se usa ese respaldo. No se inventan jornadas.
 Los calendarios ESPN incompletos o cruces desconocidos cancelan la escritura,
 conservando el calendario y los pronósticos anteriores.
+
+### Champions: temporada desconocida y transición segura
+
+Los partidos y pronósticos de temporadas anteriores se conservan; la vista
+normal usa la temporada activa de cada competición. Los partidos antiguos sin
+temporada identificada permanecen sin clasificar: no se deduce su temporada por
+la fecha. Si ESPN omite un ID de Champions que ya estaba guardado y no tiene
+temporada conocida, la sincronización se bloquea para revisión. No uses
+`db:reset` ni borres datos para sortear el bloqueo.
+
+La migración de Postgres añade una columna nullable y un índice. Antes de
+desplegarla, pruébala con datos sintéticos en una base o rama aislada y verifica
+una copia de seguridad. El histórico se conserva en el almacén; la interfaz aún
+no incluye un selector para consultarlo.
+
+Las plantillas nuevas de pronósticos incluyen `fixtureId`, `competition` y
+`season` (también cuando es `null`). La carga comprueba que identifican el mismo
+partido activo; tras un cambio de temporada hay que generar una plantilla nueva.
+Las plantillas antiguas sin esos campos solo se aceptan si los equipos y la
+jornada no coinciden con otro partido del historial de las competiciones de la
+porra. Una identidad parcial se rechaza. Esta comprobación solo puede detectar
+ambigüedades presentes en los datos conservados, no partidos ausentes.
+Antes de usar estos scripts con Postgres hay que aplicar la migración
+`013_fixture_season`; no se infiere la temporada de los registros anteriores.
+Como con cualquier carga JSON, detén los demás procesos escritores: el script
+no ofrece bloqueo multiproceso ni actualización atómica frente a ellos.
 
 - `npm run calendar:refresh`: regenera el respaldo desde LaLiga, validándolo.
 - `npm run calendar:verify`: contrasta el respaldo con ESPN sin acceder a la BD.

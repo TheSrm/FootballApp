@@ -9,12 +9,16 @@ import { buildEvolution, buildStandings, pointsFor } from "@/lib/scoring";
 import { ensureFresh, hasLiveWindow } from "@/lib/sync";
 import { isGoogleEnabled } from "@/lib/google";
 import { competitionName } from "@/lib/competitions";
-import type { Stage, Standing } from "@/lib/types";
+import type { Standing } from "@/lib/types";
+import { buildMatchdayTabs, selectMatchdayFixtures, upcomingMatchdayLabel } from "./selectors";
+import { createSpoilerPolicy } from "@/lib/spoiler-policy";
+import { getRequestTime } from "./request-time";
 import { EvolutionChart } from "@/components/evolution-chart";
 import { JoinCard } from "@/components/join-card";
 import { LiveRefresh } from "@/components/live-refresh";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
-import { PredictionCard, type FixtureView } from "@/components/prediction-card";
+import { PredictionCard } from "@/components/prediction-card";
+import type { FixtureView } from "@/lib/fixture-view";
 import { RetroactivePanel } from "@/components/retroactive-panel";
 import { RefreshButton } from "@/components/refresh-button";
 import { ShareButton } from "@/components/share-button";
@@ -25,21 +29,12 @@ type PageProps = {
   searchParams: Promise<{ j?: string; ver?: string; comp?: string; modo?: string; pagina?: string }>;
 };
 
-const STAGE_NAMES: Record<string, string> = {
-  "knockout-round-playoffs": "Playoff",
-  "round-of-16": "Octavos",
-  quarterfinals: "Cuartos",
-  semifinals: "Semis",
-  final: "Final",
-};
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const group = await getGroupBySlug(slug);
   if (!group) return { title: "La Porra" };
   return { title: `${group.name} · ${group.competitions.map(competitionName).join(" + ")} · La Porra` };
 }
-
 export default async function GroupPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const group = await getGroupBySlug(slug);
@@ -58,11 +53,9 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
     );
   }
 
-  // Stream the heavy content with a loading skeleton
   return (
     <Suspense fallback={<LoadingSkeleton />}>
       <GroupContent
-        slug={slug}
         group={group}
         me={me}
         searchParams={searchParams}
@@ -72,19 +65,16 @@ export default async function GroupPage({ params, searchParams }: PageProps) {
 }
 
 async function GroupContent({
-  slug,
   group,
   me,
   searchParams,
 }: {
-  slug: string;
   group: { id: string; slug: string; name: string; competitions: string[]; ownerId: string | null };
   me: { id: string; name: string; avatar: string | null; googleSub: string | null };
   searchParams: Promise<{ j?: string; ver?: string; comp?: string; modo?: string; pagina?: string }>;
 }) {
   const noSpoilers = await readNoSpoilers();
 
-  // Datos reales: sincronizamos en background sin bloquear el render.
   const before = await getFixtures();
   const live = hasLiveWindow(before.filter((f) => group.competitions.includes(f.competition)));
   ensureFresh(live ? 90_000 : undefined).catch(() => {});
@@ -107,7 +97,6 @@ async function GroupContent({
     predictions.filter((p) => p.playerId === targetId).map((p) => [p.fixtureId, p]),
   );
 
-  // Competición seleccionada (tab). "all" = combinada.
   const isAll = params.comp === "all";
   const selectedComp = !isAll && params.comp && group.competitions.includes(params.comp)
     ? params.comp
@@ -115,18 +104,19 @@ async function GroupContent({
       ? "all"
       : group.competitions[0];
 
-  // Calendario de la competición seleccionada y calendario completo del grupo.
   const groupFixtures = fixtures.filter((f) => group.competitions.includes(f.competition));
+  const spoilerPolicy = createSpoilerPolicy(fixtures, noSpoilers);
   const competitionFixtures = isAll
     ? groupFixtures
     : groupFixtures.filter((f) => f.competition === selectedComp);
 
   const toFixtureView = (fixture: (typeof fixtures)[number]): FixtureView => {
     const prediction = targetPredictions.get(fixture.id) ?? null;
+    const hidden = spoilerPolicy.hideResult(fixture);
     return {
       id: fixture.id,
       competition: fixture.competition,
-      statistics: fixture.statistics ?? null,
+      statistics: hidden ? null : fixture.statistics ?? null,
       matchday: fixture.matchday,
       stage: fixture.stage,
       leg: fixture.leg,
@@ -139,59 +129,26 @@ async function GroupContent({
       kickoff: fixture.kickoff,
       kickoffLabel: formatKickoff(fixture.kickoff),
       status: fixture.status,
-      homeScore: fixture.homeScore,
-      awayScore: fixture.awayScore,
+      homeScore: hidden ? null : fixture.homeScore,
+      awayScore: hidden ? null : fixture.awayScore,
       liveClock: fixture.liveClock,
       livePhase: fixture.livePhase,
-      events: fixture.events ?? [],
+      events: hidden ? [] : fixture.events ?? [],
       prediction: prediction ? { home: prediction.home, away: prediction.away } : null,
-      points: prediction ? pointsFor(prediction, fixture) : null,
+      points: !hidden && prediction ? pointsFor(prediction, fixture) : null,
     };
   };
   const views = competitionFixtures.map(toFixtureView);
   const groupViews = isAll ? views : groupFixtures.map(toFixtureView);
 
-  const matchdays = [...new Set(views.map((v) => v.matchday))].sort((a, b) => a - b);
-  const stageByMatchday = new Map<number, Stage>();
-  const legByMatchday = new Map<number, 1 | 2 | null>();
-  for (const view of views) {
-    stageByMatchday.set(view.matchday, view.stage);
-    legByMatchday.set(view.matchday, view.leg);
-  }
-  const tabLabels = buildTabLabels(matchdays, stageByMatchday, legByMatchday);
-
-  const upcomingMode = params.j === "proximos";
-  const requested = Number(params.j);
-  const auto =
-    matchdays.find((md) =>
-      views.some((v) => v.matchday === md && Date.parse(v.kickoff) > Date.now()),
-    ) ?? matchdays[matchdays.length - 1];
-  const now = Date.now();
-  const selected = matchdays.includes(requested) ? requested : auto;
-  const upcomingFixtures = groupViews
-    .filter((view) => view.status === "scheduled" && Date.parse(view.kickoff) > now)
-    .sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
-  const upcomingPageSize = 8;
-  const upcomingPageCount = Math.max(1, Math.ceil(upcomingFixtures.length / upcomingPageSize));
-  const requestedUpcomingPage = Math.max(1, Number(params.pagina) || 1);
-  const upcomingPage = Math.min(requestedUpcomingPage, upcomingPageCount);
-  const current = upcomingMode
-    ? upcomingFixtures.slice((upcomingPage - 1) * upcomingPageSize, upcomingPage * upcomingPageSize)
-    : views.filter((v) => v.matchday === selected);
-
-  // "En juego" = partido con status live, o scheduled cuyo kickoff ya pasó.
-  const inProgress = (view: FixtureView) =>
-    view.status === "live" ||
-    (view.status === "scheduled" && Date.parse(view.kickoff) <= now);
-
-  // Sin spoilers: se oculta solo mientras haya partidos en juego.
-  const hideMatchday = noSpoilers && current.some(inProgress);
-
-  const anyInProgressAny = matchdays.some((matchday) => {
-    const games = views.filter((view) => view.matchday === matchday);
-    return games.some(inProgress);
-  });
-  const hideStandings = noSpoilers && anyInProgressAny;
+  const { matchdays, tabLabels } = buildMatchdayTabs(views);
+  const now = await getRequestTime();
+  const {
+    upcomingMode, selected, upcomingFixtures, upcomingPageSize,
+    upcomingPageCount, upcomingPage, current,
+  } = selectMatchdayFixtures(views, groupViews, params.j, params.pagina, now);
+  const hideMatchday = current.some(spoilerPolicy.hideResult);
+  const hideStandings = spoilerPolicy.hideStandings(competitionFixtures);
 
   const predicted = current.filter((v) => v.prediction).length;
   const standings = buildStandings(players, predictions, competitionFixtures);
@@ -328,27 +285,22 @@ async function GroupContent({
 
         {hideMatchday ? (
           <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
-            Sin spoilers: los resultados de los partidos en juego se verán al
-            terminar.
+            Sin spoilers: los resultados se verán cuando termine el último partido de cada jornada.
           </p>
         ) : null}
 
         <div className="divide-y divide-rule">
           {current.map((fixture) => {
-            const fixtureInProgress = inProgress(fixture);
-            const hideResult = noSpoilers && fixtureInProgress;
+            const hideResult = spoilerPolicy.hideResult(fixture);
             return (
               <PredictionCard
                 key={fixture.id}
-                fixture={
-                  hideResult
-                    ? { ...fixture, homeScore: null, awayScore: null, points: null }
-                    : fixture
-                }
+                fixture={fixture}
                 matchdayLabel={upcomingMode ? upcomingMatchdayLabel(fixture, group.competitions.length > 1) : undefined}
                 detailsHref={`/partido/${encodeURIComponent(fixture.id)}?g=${group.slug}`}
                 hideResult={hideResult}
                 readOnly={isViewingOther}
+                playerId={me.id}
               />
             );
           })}
@@ -445,8 +397,8 @@ async function GroupContent({
               id: f.id,
               home: f.home,
               away: f.away,
-              homeScore: f.homeScore,
-              awayScore: f.awayScore,
+              homeScore: spoilerPolicy.hideResult(f) ? null : f.homeScore,
+              awayScore: spoilerPolicy.hideResult(f) ? null : f.awayScore,
               hasPrediction: false,
             }))}
         />
@@ -563,45 +515,4 @@ function StandingRow({
       </span>
     </div>
   );
-}
-
-function buildTabLabels(
-  matchdays: number[],
-  stageByMatchday: Map<number, Stage>,
-  legByMatchday: Map<number, 1 | 2 | null>,
-): Map<number, string> {
-  const totals = new Map<Stage, number>();
-  for (const matchday of matchdays) {
-    const stage = stageByMatchday.get(matchday);
-    if (!stage) continue;
-    totals.set(stage, (totals.get(stage) ?? 0) + 1);
-  }
-
-  const seen = new Map<Stage, number>();
-  const labels = new Map<number, string>();
-
-  for (const matchday of matchdays) {
-    const stage = stageByMatchday.get(matchday) ?? "league-phase";
-    if (stage === "league-phase") {
-      labels.set(matchday, `J${matchday}`);
-      continue;
-    }
-    const total = totals.get(stage) ?? 1;
-    const index = (seen.get(stage) ?? 0) + 1;
-    seen.set(stage, index);
-    const name = STAGE_NAMES[stage] ?? stage;
-    const leg = legByMatchday.get(matchday);
-    labels.set(matchday, leg ? `${name} · ${leg === 1 ? "Ida" : "Vuelta"}` : total > 1 ? `${name} ${index}` : name);
-  }
-
-  return labels;
-}
-
-function upcomingMatchdayLabel(fixture: FixtureView, showCompetition: boolean): string {
-  const matchdayLabel = fixture.stage === "league-phase"
-    ? `J${fixture.matchday}`
-    : `${STAGE_NAMES[fixture.stage] ?? fixture.stage}${fixture.leg ? ` · ${fixture.leg === 1 ? "Ida" : "Vuelta"}` : ""}`;
-  return showCompetition
-    ? `${competitionName(fixture.competition)} · ${matchdayLabel}`
-    : matchdayLabel;
 }

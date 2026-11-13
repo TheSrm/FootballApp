@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/lib/*.test.ts",
+    "test": "tsx --test \"src/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
     "calendar:refresh": "tsx scripts/update-laliga-calendar.ts",
     "calendar:verify": "tsx scripts/verify-laliga-calendar.ts",
     "db:reset": "node scripts/reset-db.mjs",

@@ -15,6 +15,7 @@ import type {
 import type { GoogleIdentity } from "./google";
 import { fallbackDb } from "./fallback";
 import { makeSlug } from "./slugs";
+import { classifyLegacy, validateFixtures, type LegacySeason } from "./fixture-safety";
 
 /**
  * Backend por defecto: un JSON local. Suficiente para una porra entre amigos y
@@ -28,9 +29,28 @@ const DB_PATH =
 
 // Las escrituras se serializan para no pisarnos entre peticiones.
 let queue: Promise<unknown> = Promise.resolve();
+let initialization: Promise<void> | undefined;
 
 function withLock<T>(fn: () => Promise<T>): Promise<T> {
-  const run = queue.then(fn, fn);
+  const locked = async () => {
+    await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
+    const lockPath = `${DB_PATH}.lock`;
+    const deadline = Date.now() + 30000;
+    for (;;) {
+      try {
+        await fs.mkdir(lockPath);
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        if (Date.now() >= deadline) {
+          throw new Error(`Tiempo de espera agotado para el bloqueo JSON ${lockPath}. Comprueba que ningún escritor siga activo antes de retirar manualmente el directorio de bloqueo.`);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    }
+    try { return await fn(); } finally { await fs.rmdir(lockPath); }
+  };
+  const run = queue.then(locked, locked);
   queue = run.then(
     () => undefined,
     () => undefined,
@@ -40,9 +60,22 @@ function withLock<T>(fn: () => Promise<T>): Promise<T> {
 
 async function write(db: Db) {
   await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
-  const tmp = `${DB_PATH}.${process.pid}.tmp`;
+  const tmp = `${DB_PATH}.${process.pid}.${randomUUID()}.tmp`;
   await fs.writeFile(/* turbopackIgnore: true */ tmp, JSON.stringify(db, null, 2), "utf8");
   await fs.rename(/* turbopackIgnore: true */ tmp, DB_PATH);
+}
+
+async function initialize(): Promise<void> {
+  await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
+  const tmp = `${DB_PATH}.${process.pid}.${randomUUID()}.tmp`;
+  await fs.writeFile(/* turbopackIgnore: true */ tmp, JSON.stringify(fallbackDb(), null, 2), { encoding: "utf8", flag: "wx" });
+  try {
+    await fs.link(/* turbopackIgnore: true */ tmp, DB_PATH);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+  } finally {
+    await fs.unlink(/* turbopackIgnore: true */ tmp);
+  }
 }
 
 /** Ficha antigua: el token vivía dentro de la propia ficha. */
@@ -135,7 +168,7 @@ async function read(): Promise<Db> {
       liveClock: fixture.liveClock ?? null,
       livePhase: fixture.livePhase ?? null,
     }));
-    db.groups = (db.groups ?? []).map((group: any) => ({
+    db.groups = (db.groups ?? []).map((group: Group & { competition?: string }) => ({
       ...group,
       competitions: group.competitions ?? (group.competition ? [group.competition] : ["uefa.champions"]),
       ownerId: group.ownerId ?? null,
@@ -143,9 +176,11 @@ async function read(): Promise<Db> {
     return db;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      const db = fallbackDb();
-      await write(db);
-      return db;
+      initialization ??= initialize().finally(() => {
+        initialization = undefined;
+      });
+      await initialization;
+      return read();
     }
     throw error;
   }
@@ -179,9 +214,11 @@ export async function getGroupById(id: string): Promise<Group | null> {
   return db.groups.find((g) => g.id === id) ?? null;
 }
 
-export async function getFixtures(): Promise<Fixture[]> {
+export async function getFixtures(season?: number | null): Promise<Fixture[]> {
   const db = await read();
-  return [...db.fixtures].sort(
+  return db.fixtures.filter((f) => season === undefined
+    ? (f.season ?? null) === (db.activeSeasons?.[f.competition] ?? null)
+    : (f.season ?? null) === season).sort(
     (a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff),
   );
 }
@@ -203,9 +240,12 @@ export async function getPlayers(groupId: string): Promise<Player[]> {
     .map((m) => toPlayer(db, m));
 }
 
-export async function getPredictions(groupId: string): Promise<Prediction[]> {
+export async function getPredictions(groupId: string, season?: number | null): Promise<Prediction[]> {
   const db = await read();
-  return db.predictions.filter((p) => p.groupId === groupId);
+  const ids = new Set(db.fixtures.filter((f) => season === undefined
+    ? (f.season ?? null) === (db.activeSeasons?.[f.competition] ?? null)
+    : (f.season ?? null) === season).map((f) => f.id));
+  return db.predictions.filter((p) => p.groupId === groupId && ids.has(p.fixtureId));
 }
 
 export async function getPlayer(id: string): Promise<Player | null> {
@@ -468,19 +508,35 @@ export async function deleteSession(sessionId: string): Promise<void> {
 
 /* --- Calendario y pronósticos --------------------------------------------- */
 
-/** Sustituye el calendario completo (sincronización con la API). */
+/** Incorpora el calendario sin eliminar partidos ni pronósticos anteriores. */
 export async function applyFixtures(
   fixtures: Fixture[],
   source: DataSource,
+  season?: number,
+  syncStartedAt?: number,
+  legacySeasons: LegacySeason[] = [],
 ): Promise<void> {
   return withLock(async () => {
     const db = await read();
-    const ids = new Set(fixtures.map((f) => f.id));
-    db.fixtures = fixtures;
-    // Pronósticos de partidos que ya no existen (calendario viejo, aplazados...)
-    db.predictions = db.predictions.filter((p) => ids.has(p.fixtureId));
+    if (syncStartedAt !== undefined && db.syncStartedAt !== undefined && syncStartedAt <= db.syncStartedAt) {
+      throw new Error("Sincronización ESPN obsoleta");
+    }
+    classifyLegacy(db.fixtures, fixtures, season, legacySeasons);
+    validateFixtures(db.fixtures, fixtures, season);
+    if (source === "espn" && season !== undefined && fixtures.some((f) => (db.activeSeasons?.[f.competition] ?? season) > season)) {
+      throw new Error("No se puede retroceder la temporada activa");
+    }
+    const incoming = new Map(fixtures.map((f) => [f.id, { ...f, season: season ?? null }]));
+    db.fixtures = db.fixtures.map((f) => incoming.get(f.id) ?? f);
+    const existing = new Set(db.fixtures.map((f) => f.id));
+    db.fixtures.push(...[...incoming.values()].filter((f) => !existing.has(f.id)));
     db.lastSync = new Date().toISOString();
     db.source = source;
+    if (syncStartedAt !== undefined) db.syncStartedAt = syncStartedAt;
+    if (source === "espn" && season !== undefined) {
+      db.activeSeasons ??= {};
+      for (const f of fixtures) db.activeSeasons[f.competition] = season;
+    }
     await write(db);
   });
 }
@@ -491,40 +547,44 @@ export async function savePushSubscription(
   auth: string,
   membershipId: string | null,
 ): Promise<void> {
-  const db = await read();
-  (db as any).pushSubscriptions ??= [];
-  const existing = (db as any).pushSubscriptions.find((s: any) => s.endpoint === endpoint);
-  if (existing) {
-    existing.p256dh = p256dh;
-    existing.auth = auth;
-    existing.membershipId = membershipId;
-    existing.updatedAt = new Date().toISOString();
-  } else {
-    (db as any).pushSubscriptions.push({
-      endpoint,
-      p256dh,
-      auth,
-      membershipId,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
-  }
-  await write(db);
+  await withLock(async () => {
+    const db = await read();
+    db.pushSubscriptions ??= [];
+    const existing = db.pushSubscriptions.find((s) => s.endpoint === endpoint);
+    if (existing) {
+      existing.p256dh = p256dh;
+      existing.auth = auth;
+      existing.membershipId = membershipId;
+      existing.updatedAt = new Date().toISOString();
+    } else {
+      db.pushSubscriptions.push({
+        endpoint,
+        p256dh,
+        auth,
+        membershipId,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    await write(db);
+  });
 }
 
 export async function deletePushSubscription(endpoint: string): Promise<void> {
-  const db = await read();
-  (db as any).pushSubscriptions = ((db as any).pushSubscriptions ?? []).filter(
-    (s: any) => s.endpoint !== endpoint,
-  );
-  await write(db);
+  await withLock(async () => {
+    const db = await read();
+    db.pushSubscriptions = (db.pushSubscriptions ?? []).filter(
+      (s) => s.endpoint !== endpoint,
+    );
+    await write(db);
+  });
 }
 
 export async function getPushSubscriptions(): Promise<
   { endpoint: string; p256dh: string; auth: string }[]
 > {
   const db = await read();
-  return ((db as any).pushSubscriptions ?? []).map((s: any) => ({
+  return (db.pushSubscriptions ?? []).map((s) => ({
     endpoint: s.endpoint,
     p256dh: s.p256dh,
     auth: s.auth,

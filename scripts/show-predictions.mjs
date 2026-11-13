@@ -5,6 +5,7 @@
 // Requiere DATABASE_URL.
 
 import { Pool } from "pg";
+import { activeFixturesSql, groupCompetitions } from "./active-fixtures.mjs";
 
 const argv = process.argv.slice(2);
 const values = {};
@@ -28,12 +29,10 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const client = await pool.connect();
 
 try {
-  // Find group
-  const gRes = await client.query("select id, name from groups where slug = $1", [groupSlug]);
+  const gRes = await client.query("select id, name, competition, competitions from groups where slug = $1", [groupSlug]);
   if (gRes.rows.length === 0) { console.error(`Grupo '${groupSlug}' no encontrado`); process.exit(1); }
   const group = gRes.rows[0];
 
-  // Find membership by name (normalized)
   const normalize = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const playerTokens = normalize(player).split(/\s+/).filter(Boolean);
 
@@ -41,7 +40,6 @@ try {
     `select m.id, m.name from memberships m where m.group_id = $1`,
     [group.id]
   );
-  // Primero buscar coincidencia exacta
   const exact = mRes.rows.filter(m => normalize(m.name) === normalize(player));
   let matches = exact.length === 1 ? exact : mRes.rows.filter(m => {
     const nameTokens = normalize(m.name).split(/\s+/).filter(Boolean);
@@ -52,20 +50,18 @@ try {
   if (matches.length > 1) { console.error(`Ambiguo: ${matches.map(m => m.name).join(", ")}`); process.exit(1); }
   const membership = matches[0];
 
-  // Get fixtures for this matchday
   const fRes = await client.query(
-    "select * from fixtures where matchday = $1 order by kickoff asc",
-    [matchday]
+    `select f.* from fixtures f left join settings s on s.key = 'sync'
+     where ${activeFixturesSql} and f.matchday = $2 order by f.kickoff asc`,
+    [groupCompetitions(group), matchday]
   );
 
-  // Get predictions for this player
   const pRes = await client.query(
     "select * from predictions where membership_id = $1",
     [membership.id]
   );
   const predMap = new Map(pRes.rows.map(p => [p.fixture_id, p]));
 
-  // Points calculation
   function pointsFor(pred, fixture) {
     if (fixture.status !== "finished" || fixture.home_score === null || fixture.away_score === null) return null;
     const exact = pred.home_goals === fixture.home_score && pred.away_goals === fixture.away_score;

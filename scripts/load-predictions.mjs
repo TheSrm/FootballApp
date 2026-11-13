@@ -9,6 +9,7 @@
 // marcador real de ESPN.
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { activeFixturesSql, activeJsonFixtures, groupCompetitions } from "./active-fixtures.mjs";
 
 const { positional, flags, values } = parseArgs(process.argv.slice(2));
 const file = positional[0];
@@ -134,10 +135,7 @@ function teamMatches(fixture, side, wanted) {
     : [fixture.away, fixture.awayAbbr];
   return names.filter(Boolean).some((name) => {
     const haystack = normalize(name);
-    return (
-      haystack.length >= 2 &&
-      (haystack === needle || haystack.includes(needle) || needle.includes(haystack))
-    );
+    return haystack.length >= 2 && haystack === needle;
   });
 }
 
@@ -165,6 +163,34 @@ function resolveFixture(fixtures, wanted, home, away, matchday) {
   return {
     error: `${wanted}: no encuentro ese partido. Revisa los nombres o añade "matchday".\n${describe(pool.slice(0, 8))}`,
   };
+}
+
+function resolveInputFixture(fixtures, allFixtures, entry, parts, matchday) {
+  const metadata = ["fixtureId", "competition", "season"];
+  const present = metadata.filter((key) => Object.hasOwn(entry, key));
+  if (present.length > 0) {
+    if (present.length !== metadata.length || typeof entry.fixtureId !== "string" ||
+        !entry.fixtureId || typeof entry.competition !== "string" || !entry.competition ||
+        !(entry.season === null || Number.isInteger(entry.season))) {
+      return { error: `${entry.fixture}: identidad incompleta o inválida (fixtureId, competition y season son obligatorios juntos).` };
+    }
+    const fixture = fixtures.find((f) => f.id === entry.fixtureId);
+    if (!fixture || fixture.competition !== entry.competition || (fixture.season ?? null) !== entry.season ||
+        (matchday && fixture.matchday !== matchday) || !teamMatches(fixture, "home", parts[0]) ||
+        !teamMatches(fixture, "away", parts[1])) {
+      return { error: `${entry.fixture}: la identidad no coincide con un partido activo de esta porra.` };
+    }
+    return { fixture };
+  }
+
+  const found = resolveFixture(fixtures, entry.fixture, parts[0], parts[1], matchday);
+  if (found.error) return found;
+  const historical = allFixtures.filter((f) => (!matchday || f.matchday === matchday) &&
+    teamMatches(f, "home", parts[0]) && teamMatches(f, "away", parts[1]));
+  if (historical.length !== 1) {
+    return { error: `${entry.fixture}: plantilla antigua ambigua entre partidos activos o históricos. Genera una plantilla nueva con identidad.` };
+  }
+  return found;
 }
 
 function describe(fixtures) {
@@ -296,10 +322,15 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
   const errors = [];
   const lines = [];
   const counters = { created: 0, updated: 0, same: 0, skipped: 0 };
+  let inTransaction = false;
 
   try {
+    await client.query("begin");
+    inTransaction = true;
+    // applyFixtures locks fixtures before changing fixtures or active seasons.
+    await client.query("lock table fixtures in share row exclusive mode");
     const groupResult = await client.query(
-      `select id, name, slug from groups
+      `select id, name, slug, competition, competitions from groups
        where slug = $1 or lower(name) = lower($1)`,
       [groupKey],
     );
@@ -319,15 +350,19 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
     const members = memberships.rows;
 
     const fixturesResult = await client.query(
-      `select id, matchday, home, away, home_abbr, away_abbr,
-              kickoff::text as kickoff, status
-       from fixtures order by kickoff asc`,
+      `select f.id, f.matchday, f.home, f.away, f.home_abbr, f.away_abbr,
+              f.kickoff::text as kickoff, f.status, f.competition, f.season,
+              (${activeFixturesSql}) as active
+       from fixtures f left join settings s on s.key = 'sync'
+       where f.competition = any($1::text[]) order by f.kickoff asc`,
+      [groupCompetitions(group)],
     );
-    const fixtures = fixturesResult.rows.map((row) => ({
+    const allFixtures = fixturesResult.rows.map((row) => ({
       ...row,
       matchday: Number(row.matchday),
       kickoff: new Date(row.kickoff).toISOString(),
     }));
+    const fixtures = allFixtures.filter((row) => row.active);
 
     const existing = new Map();
     if (memberships.rowCount > 0) {
@@ -360,7 +395,7 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
       }
 
       const matchday = entry.matchday ? Number(entry.matchday) : null;
-      const found = resolveFixture(fixtures, entry.fixture, parts[0], parts[1], matchday);
+      const found = resolveInputFixture(fixtures, allFixtures, entry, parts, matchday);
       if (found.error) {
         errors.push(found.error);
         continue;
@@ -422,7 +457,6 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
     }
 
     if (errors.length === 0) {
-      await client.query("begin");
       try {
         for (const { fixture, membership, score } of resolved) {
           const key = `${membership.id}|${fixture.id}`;
@@ -439,20 +473,21 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
             state = "created";
           }
 
-          lines.push(report(membership.name, score, state));
-          counters[state] += 1;
-
-          if (dryRun || state === "same" || state === "skipped") continue;
-
-          await client.query(
+          if (!dryRun && state !== "same" && state !== "skipped") {
+            const write = await client.query(
             `insert into predictions (membership_id, fixture_id, home_goals, away_goals)
              values ($1, $2, $3, $4)
-             on conflict (membership_id, fixture_id) do update set
+             on conflict (membership_id, fixture_id) ${overwrite ? `do update set
                home_goals = excluded.home_goals,
                away_goals = excluded.away_goals,
-               updated_at = now()`,
+               updated_at = now()` : "do nothing"}
+             returning fixture_id`,
             [membership.id, fixture.id, score[0], score[1]],
           );
+            if (write.rowCount === 0) state = "skipped";
+          }
+          lines.push(report(membership.name, score, state));
+          counters[state] += 1;
         }
 
         if (dryRun) {
@@ -460,14 +495,17 @@ async function loadPostgres(databaseUrl, groupKey, matches) {
         } else {
           await client.query("commit");
         }
+        inTransaction = false;
       } catch (error) {
         await client.query("rollback");
+        inTransaction = false;
         throw error;
       }
     }
 
     return { errors, lines, ...counters };
   } finally {
+    if (inTransaction) await client.query("rollback");
     await client.end();
   }
 }
@@ -498,10 +536,14 @@ async function loadJson(groupKey, matches) {
   const memberships = (db.memberships ?? db.players ?? []).filter(
     (member) => member.groupId === group.id,
   );
-  const fixtures = (db.fixtures ?? []).map((fixture) => ({
+  const competitions = groupCompetitions(group);
+  const allFixtures = (db.fixtures ?? []).map((fixture) => ({
     ...fixture,
+    competition: fixture.competition ?? "uefa.champions",
     matchday: Number(fixture.matchday),
-  }));
+  })).filter((fixture) => competitions.includes(fixture.competition));
+  const activeIds = new Set(activeJsonFixtures(db, group).map((fixture) => fixture.id));
+  const fixtures = allFixtures.filter((fixture) => activeIds.has(fixture.id));
 
   const errors = [];
   const lines = [];
@@ -525,7 +567,7 @@ async function loadJson(groupKey, matches) {
     }
 
     const matchday = entry.matchday ? Number(entry.matchday) : null;
-    const found = resolveFixture(fixtures, entry.fixture, parts[0], parts[1], matchday);
+    const found = resolveInputFixture(fixtures, allFixtures, entry, parts, matchday);
     if (found.error) {
       errors.push(found.error);
       continue;

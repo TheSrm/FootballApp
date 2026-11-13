@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getCurrentPlayer } from "@/lib/auth";
+import { getCurrentPlayer, readNoSpoilers } from "@/lib/auth";
 import { competitionName } from "@/lib/competitions";
 import { getFixtures, getGroupById, getGroupBySlug } from "@/lib/db";
 import { formatKickoff } from "@/lib/format";
-import type { Fixture, FixtureEvent, FixtureStatistics } from "@/lib/types";
+import { loadSummary, mergeStatistics } from "@/lib/espn-summary";
+import type { Fixture, FixtureStatistics } from "@/lib/types";
+import { createSpoilerPolicy } from "@/lib/spoiler-policy";
 
 export const metadata: Metadata = { title: "Partido · La Porra" };
 
@@ -27,27 +29,29 @@ export default async function MatchPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ g?: string }>;
 }) {
-  const [{ id }, query, fixtures, player] = await Promise.all([
+  const [{ id }, query, fixtures, player, noSpoilers] = await Promise.all([
     params,
     searchParams,
     getFixtures(),
     getCurrentPlayer(),
+    readNoSpoilers(),
   ]);
   const fixture = fixtures.find((item) => item.id === id);
   if (!fixture) notFound();
 
+  const hidden = createSpoilerPolicy(fixtures, noSpoilers).hideResult(fixture);
   const [group, summary] = await Promise.all([
     query.g
       ? getGroupBySlug(query.g)
       : player
         ? getGroupById(player.groupId)
         : Promise.resolve(null),
-    loadSummary(fixture),
+    hidden ? Promise.resolve(null) : loadSummary(fixture),
   ]);
   const backHref = group ? `/g/${group.slug}` : "/";
   const status = matchStatus(fixture);
-  const events = summary?.events ?? fixture.events ?? [];
-  const statistics = summary?.statistics ? mergeStatistics(fixture.statistics, summary.statistics) : fixture.statistics;
+  const events = hidden ? [] : summary?.events ?? fixture.events ?? [];
+  const statistics = hidden ? null : summary?.statistics ? mergeStatistics(fixture.statistics, summary.statistics) : fixture.statistics;
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-14 pt-7">
@@ -61,7 +65,7 @@ export default async function MatchPage({
         <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-8">
           <Team name={fixture.home} logo={fixture.homeLogo} />
           <p className="whitespace-nowrap font-mono text-[32px] font-bold tabular-nums tracking-tight sm:text-[42px]">
-            {fixture.homeScore ?? "–"}<span className="px-1 text-ink-faint">:</span>{fixture.awayScore ?? "–"}
+            {hidden ? "–" : fixture.homeScore ?? "–"}<span className="px-1 text-ink-faint">:</span>{hidden ? "–" : fixture.awayScore ?? "–"}
           </p>
           <Team name={fixture.away} logo={fixture.awayLogo} />
         </div>
@@ -70,6 +74,7 @@ export default async function MatchPage({
         </p>
       </section>
 
+      {hidden ? <p className="py-6 text-center text-[13px] text-ink-faint">Sin spoilers: los resultados y detalles se verán cuando termine el último partido de la jornada.</p> : <>
       <section className="border-b border-rule py-6">
         <div className="flex items-baseline justify-between gap-3 border-b border-ink/20 pb-2">
           <h2 className="font-display text-[21px]">Estadísticas</h2>
@@ -144,6 +149,7 @@ export default async function MatchPage({
       ) : fixture.status !== "scheduled" ? (
         <section className="border-t border-rule py-6"><h2 className="font-display text-[21px]">Alineaciones</h2><p className="mt-3 text-[13px] text-ink-faint">ESPN no ha publicado las alineaciones de este partido.</p></section>
       ) : null}
+      </>}
     </main>
   );
 }
@@ -284,142 +290,6 @@ function PenaltyGoalIcon({ missed = false }: { missed?: boolean }) {
       </g>
     </svg>
   );
-}
-
-type SummaryPlay = {
-  type?: { text?: string; type?: string };
-  text?: string;
-  shortText?: string;
-  clock?: { displayValue?: string };
-  scoringPlay?: boolean;
-  redCard?: boolean;
-  yellowCard?: boolean;
-  ownGoal?: boolean;
-  penaltyKick?: boolean;
-  team?: { displayName?: string };
-  participants?: Array<{ athlete?: { displayName?: string } }>;
-};
-
-type SummaryStat = { name?: string; displayValue?: string };
-type SummaryLineup = {
-  team: string;
-  formation: string | null;
-  starters: Array<{ name: string; number: string | null }>;
-  substitutes: Array<{ name: string; number: string | null }>;
-};
-type SummaryExtraStatistics = Pick<FixtureStatistics["home"], "saves" | "offsides" | "blockedShots">;
-type SummaryData = { events: FixtureEvent[] | null; statistics: { home: SummaryExtraStatistics; away: SummaryExtraStatistics } | null; lineups: SummaryLineup[] | null };
-
-async function loadSummary(fixture: Fixture): Promise<SummaryData | null> {
-  if (fixture.status === "scheduled") return null;
-  const eventId = fixture.id.match(/^espn-(\d+)$/)?.[1];
-  if (!eventId) return null;
-  try {
-    const response = await fetch(
-      `https://site.api.espn.com/apis/site/v2/sports/soccer/${encodeURIComponent(fixture.competition)}/summary?event=${eventId}`,
-      { next: { revalidate: 60 }, signal: AbortSignal.timeout(4000) },
-    );
-    if (!response.ok) return null;
-    const summary = await response.json() as {
-      keyEvents?: SummaryPlay[];
-      commentary?: Array<{ text?: string; time?: { displayValue?: string }; play?: SummaryPlay }>;
-      boxscore?: { teams?: Array<{ team?: { displayName?: string }; homeAway?: string; statistics?: SummaryStat[] }> };
-      rosters?: Array<{ team?: { displayName?: string }; formation?: string; roster?: Array<{ athlete?: { displayName?: string }; jersey?: string; starter?: boolean }> }>;
-    };
-    const statValue = (stats: SummaryStat[] | undefined, name: string) => {
-      const raw = stats?.find((stat) => stat.name === name)?.displayValue;
-      if (raw === undefined) return null;
-      const value = Number(raw.replace(/%/g, ""));
-      return Number.isFinite(value) ? value : null;
-    };
-    const homeTeam = summary.boxscore?.teams?.find((team) => team.homeAway === "home" || team.team?.displayName === fixture.home);
-    const awayTeam = summary.boxscore?.teams?.find((team) => team.homeAway === "away" || team.team?.displayName === fixture.away);
-    const extraStats = homeTeam && awayTeam ? {
-      home: { saves: statValue(homeTeam.statistics, "saves"), offsides: statValue(homeTeam.statistics, "offsides"), blockedShots: statValue(homeTeam.statistics, "blockedShots") },
-      away: { saves: statValue(awayTeam.statistics, "saves"), offsides: statValue(awayTeam.statistics, "offsides"), blockedShots: statValue(awayTeam.statistics, "blockedShots") },
-    } : null;
-    const lineups = summary.rosters?.flatMap((roster): SummaryLineup[] => {
-      const team = roster.team?.displayName;
-      const players = roster.roster ?? [];
-      const starters = players.filter((person) => person.starter && person.athlete?.displayName).map((person) => ({ name: person.athlete!.displayName!, number: person.jersey ?? null }));
-      if (!team || starters.length === 0) return [];
-      return [{ team, formation: roster.formation ?? null, starters, substitutes: players.filter((person) => !person.starter && person.athlete?.displayName).map((person) => ({ name: person.athlete!.displayName!, number: person.jersey ?? null })) }];
-    }) ?? [];
-    const plays = [...(summary.keyEvents ?? [])];
-    for (const note of summary.commentary ?? []) {
-      if (/\bgoal\b.*\b(disallowed|overturned|ruled out)\b|\b(disallowed|overturned|ruled out)\b.*\bgoal\b/i.test(note.text ?? "")) {
-        plays.push({ ...note.play, text: note.text, clock: note.play?.clock ?? note.time });
-      }
-    }
-    let events: FixtureEvent[] | null = null;
-    if (plays.length > 0) {
-    events = plays.flatMap((play): FixtureEvent[] => {
-      const type = `${play.type?.text ?? ""} ${play.type?.type ?? ""}`.toLowerCase();
-      const text = play.text ?? play.shortText ?? "";
-      const disallowedGoal = /\bgoal\b.*\b(disallowed|overturned|ruled out)\b|\b(disallowed|overturned|ruled out)\b.*\bgoal\b/i.test(`${type} ${text}`);
-      const missedPenalty = /penalt/i.test(type) && /\b(saved|missed|off target|wide)\b/i.test(`${type} ${text}`);
-      const secondYellow = /second yellow|second caution/i.test(text);
-      const kind = disallowedGoal
-        ? "goal-disallowed"
-        : missedPenalty
-          ? "penalty-missed"
-        : play.scoringPlay || /\b(goal|own goal|penalty - scored)\b/.test(type)
-          ? "goal"
-          : play.redCard || type.includes("red-card") || type.includes("red card")
-            ? "red-card"
-            : play.yellowCard || type.includes("yellow-card") || type.includes("yellow card")
-              ? "yellow-card"
-              : null;
-      if (!kind || !play.team?.displayName) return [];
-      return [{
-        kind,
-        minute: play.clock?.displayValue ?? null,
-        player: play.participants?.[0]?.athlete?.displayName ?? null,
-        assist: kind === "goal" && /\bassisted by\b/i.test(text)
-          ? play.participants?.[1]?.athlete?.displayName ?? null
-          : null,
-        team: play.team.displayName,
-        ownGoal: play.ownGoal ?? /own goal/i.test(type),
-        penalty: kind === "penalty-missed" || (play.penaltyKick ?? /penalty/i.test(type)),
-        secondYellow: kind === "red-card" && secondYellow,
-        description: kind === "goal-disallowed" ? text : undefined,
-      }];
-    });
-    const disallowed = events.filter((event) => event.kind === "goal-disallowed");
-    const withoutOverturnedGoalDuplicates = events.filter((event) =>
-      event.kind !== "goal" || !disallowed.some((overturned) =>
-        overturned.team === event.team &&
-        ((overturned.player && event.player && normalizeName(overturned.player) === normalizeName(event.player)) ||
-          (overturned.minute !== null && event.minute !== null && minuteNumber(overturned.minute) === minuteNumber(event.minute))),
-      ),
-    );
-    const deduplicated = new Map(withoutOverturnedGoalDuplicates.map((event) => [
-      `${event.kind}|${event.minute}|${event.team}|${event.player ?? ""}`,
-      event,
-    ]));
-    events = [...deduplicated.values()];
-    }
-    return { events, statistics: extraStats, lineups: lineups.length ? lineups : null };
-  } catch {
-    return null;
-  }
-}
-
-function mergeStatistics(base: FixtureStatistics | null | undefined, extra: NonNullable<SummaryData["statistics"]>): FixtureStatistics {
-  const empty = { possession: null, shots: null, shotsOnTarget: null, corners: null, fouls: null };
-  return {
-    home: { ...(base?.home ?? empty), ...extra.home },
-    away: { ...(base?.away ?? empty), ...extra.away },
-  };
-}
-
-function normalizeName(name: string): string {
-  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
-}
-
-function minuteNumber(minute: string | null): number | null {
-  const value = minute?.match(/\d+/)?.[0];
-  return value ? Number(value) : null;
 }
 
 function matchdayName(fixture: Fixture): string {

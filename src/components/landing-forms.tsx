@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { createGroupAction, type FormState } from "@/lib/actions";
+import { COMPETITIONS } from "@/lib/competitions";
 
 function ErrorLine({ state }: { state: FormState }) {
   if (!state?.error) return null;
@@ -50,18 +51,12 @@ export function LandingForms({ defaultName = "" }: { defaultName?: string }) {
           <p className="mb-2 text-[12px] leading-relaxed text-ink-soft">
             Elige una o varias para tu grupo.
           </p>
-          <label className="-mx-2 flex min-h-10 cursor-pointer items-center justify-center gap-2.5 border-b border-rule/60 px-2 text-[13px] transition-colors hover:bg-card">
-            <input type="checkbox" name="competition" value="uefa.champions" defaultChecked className="competition-checkbox" />
-            Champions League
-          </label>
-          <label className="-mx-2 flex min-h-10 cursor-pointer items-center justify-center gap-2.5 border-b border-rule/60 px-2 text-[13px] transition-colors hover:bg-card">
-            <input type="checkbox" name="competition" value="esp.1" className="competition-checkbox" />
-            La Liga
-          </label>
-          <label className="-mx-2 flex min-h-10 cursor-pointer items-center justify-center gap-2.5 px-2 text-[13px] transition-colors hover:bg-card">
-            <input type="checkbox" name="competition" value="esp.2" className="competition-checkbox" />
-            La Liga Hypermotion
-          </label>
+          {COMPETITIONS.map((competition, index) => (
+            <label key={competition.code} className={`-mx-2 flex min-h-10 cursor-pointer items-center justify-center gap-2.5 ${index < COMPETITIONS.length - 1 ? "border-b border-rule/60 " : ""}px-2 text-[13px] transition-colors hover:bg-card`}>
+              <input type="checkbox" name="competition" value={competition.code} defaultChecked={competition.selectedByDefault} className="competition-checkbox" />
+              {competition.landingLabel}
+            </label>
+          ))}
         </fieldset>
         <button type="submit" disabled={pending} className="btn mt-1 w-full">
           {pending ? "Creando…" : "Crear grupo"}

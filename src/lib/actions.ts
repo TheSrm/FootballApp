@@ -91,7 +91,6 @@ export async function openGroupAction(formData: FormData) {
   redirect(group ? `/g/${group.slug}` : "/porras");
 }
 
-/** Guarda un pronóstico retroactivo (solo el owner del grupo). */
 export async function saveRetroactivePrediction(
   playerId: string,
   fixtureId: string,
@@ -104,7 +103,6 @@ export async function saveRetroactivePrediction(
   const group = await getGroupById(player.groupId);
   if (!group) return { ok: false, error: "Grupo no encontrado." };
 
-  // Verificar que el jugador pertenece al grupo
   const players = await getPlayers(group.id);
   const target = players.find((p) => p.id === playerId);
   if (!target) return { ok: false, error: "Jugador no encontrado en este grupo." };
@@ -112,13 +110,15 @@ export async function saveRetroactivePrediction(
   const fixtures = await getFixtures();
   const fixture = fixtures.find((f) => f.id === fixtureId);
   if (!fixture) return { ok: false, error: "Partido no encontrado." };
+  if (!group.competitions.includes(fixture.competition)) {
+    return { ok: false, error: "Este partido no pertenece a la porra." };
+  }
   if (fixture.status !== "finished") {
     return { ok: false, error: "El partido aún no ha terminado." };
   }
 
-  const h = Math.trunc(home);
-  const a = Math.trunc(away);
-  if (!Number.isFinite(h) || !Number.isFinite(a) || h < 0 || a < 0 || h > 20 || a > 20) {
+  const score = normalizeScore(home, away);
+  if (!score) {
     return { ok: false, error: "Marcador no válido." };
   }
 
@@ -126,8 +126,8 @@ export async function saveRetroactivePrediction(
     groupId: group.id,
     playerId,
     fixtureId,
-    home: h,
-    away: a,
+    home: score.home,
+    away: score.away,
   });
 
   revalidatePath(`/g/${group.slug}`);
@@ -146,13 +146,22 @@ export async function toggleNoSpoilersAction() {
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
 
+function normalizeScore(home: number, away: number): { home: number; away: number } | null {
+  const h = Math.trunc(home);
+  const a = Math.trunc(away);
+  if (!Number.isFinite(h) || !Number.isFinite(a) || h < 0 || a < 0 || h > 20 || a > 20) return null;
+  return { home: h, away: a };
+}
+
 export async function savePrediction(
   fixtureId: string,
   home: number,
   away: number,
+  expectedPlayerId: string,
 ): Promise<SaveResult> {
   const player = await getCurrentPlayer();
   if (!player) return { ok: false, error: "Tu sesión ha caducado. Vuelve a entrar." };
+  if (player.id !== expectedPlayerId) return { ok: false, error: "La sesión ha cambiado. Vuelve a cargar la página." };
 
   const group = await getGroupById(player.groupId);
   if (!group) return { ok: false, error: "Grupo no encontrado." };
@@ -160,14 +169,16 @@ export async function savePrediction(
   const fixtures = await getFixtures();
   const fixture = fixtures.find((f) => f.id === fixtureId);
   if (!fixture) return { ok: false, error: "Partido no encontrado." };
+  if (!group.competitions.includes(fixture.competition)) {
+    return { ok: false, error: "Este partido no pertenece a la porra." };
+  }
 
   if (fixture.status !== "scheduled" || Date.parse(fixture.kickoff) <= Date.now()) {
     return { ok: false, error: "Este partido ya ha empezado, no se puede cambiar." };
   }
 
-  const h = Math.trunc(home);
-  const a = Math.trunc(away);
-  if (!Number.isFinite(h) || !Number.isFinite(a) || h < 0 || a < 0 || h > 20 || a > 20) {
+  const score = normalizeScore(home, away);
+  if (!score) {
     return { ok: false, error: "Marcador no válido." };
   }
 
@@ -175,8 +186,8 @@ export async function savePrediction(
     groupId: group.id,
     playerId: player.id,
     fixtureId,
-    home: h,
-    away: a,
+    home: score.home,
+    away: score.away,
   });
 
   revalidatePath(`/g/${group.slug}`);

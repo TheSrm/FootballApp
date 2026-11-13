@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+const subscribeToSupport = () => () => {};
+const browserSupportsPush = () => "serviceWorker" in navigator && "PushManager" in window;
+const serverSupportsPush = () => false;
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -16,20 +19,19 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 }
 
 export function NotificationToggle() {
-  const [supported, setSupported] = useState(false);
+  const supported = useSyncExternalStore(subscribeToSupport, browserSupportsPush, serverSupportsPush);
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator && "PushManager" in window) {
-      setSupported(true);
+    if (supported) {
       navigator.serviceWorker.ready.then((reg) => {
         reg.pushManager.getSubscription().then((sub) => {
           setSubscribed(!!sub);
         });
       });
     }
-  }, []);
+  }, [supported]);
 
   async function toggle() {
     if (!supported || !VAPID_PUBLIC_KEY) return;

@@ -1,4 +1,5 @@
-﻿import { applyFixtures, getSyncMeta } from "./db";
+﻿import { applyFixtures, getFixtures, getSyncMeta } from "./db";
+import { validSeason, type LegacySeason } from "./fixture-safety";
 import type { Fixture, FixtureEvent, FixtureStatistics, LivePhase, MatchStatus, Stage } from "./types";
 import { COMPETITIONS } from "./competitions";
 import { isSpanishLeague, loadCalendar, officialMatchday } from "./laliga-matchdays";
@@ -85,8 +86,14 @@ async function fetchYear(code: string, year: number): Promise<EspnEvent[]> {
     signal: AbortSignal.timeout(9000),
   });
   if (!response.ok) throw new Error(`ESPN respondió ${response.status} para ${code}`);
-  const payload = (await response.json()) as { events?: EspnEvent[] };
-  return payload.events ?? [];
+  const payload: unknown = await response.json();
+  if (!payload || typeof payload !== "object" || !("events" in payload) || !Array.isArray(payload.events)) {
+    throw new Error(`Respuesta ESPN inválida para ${code}`);
+  }
+  if (payload.events.some((event: unknown) => !event || typeof event !== "object" || !Number.isInteger((event as EspnEvent).season?.year))) {
+    throw new Error(`Temporada ESPN incompleta para ${code}`);
+  }
+  return payload.events as EspnEvent[];
 }
 
 function mapStatus(event: EspnEvent): MatchStatus {
@@ -139,7 +146,7 @@ function toFixture(event: EspnEvent, competition: string): Fixture | null {
   const comp = event.competitions?.[0];
   const home = comp?.competitors?.find((c) => c.homeAway === "home");
   const away = comp?.competitors?.find((c) => c.homeAway === "away");
-  if (!event.id || !event.date || !home?.team?.displayName || !away?.team?.displayName) {
+  if (typeof event.id !== "string" || !event.id.trim() || event.id !== event.id.trim() || !event.date || !home?.team?.displayName || !away?.team?.displayName) {
     return null;
   }
 
@@ -198,6 +205,7 @@ function toFixture(event: EspnEvent, competition: string): Fixture | null {
 
   return {
     id: `espn-${event.id}`,
+    season: event.season?.year,
     competition,
     matchday: 0,
     stage: STAGES.includes(event.season?.slug as Stage)
@@ -255,25 +263,75 @@ function groupMatchdays(fixtures: Fixture[]): Fixture[] {
   return sorted;
 }
 
+async function waitForAll<T>(promises: Promise<T>[]): Promise<T[]> {
+  const results = await Promise.allSettled(promises);
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure?.status === "rejected") throw failure.reason;
+  return results.map((result) => (result as PromiseFulfilledResult<T>).value);
+}
+
+// Sin caché: un fallo parcial no debe convertirse en evidencia para otro intento.
+// Se limita tanto la concurrencia como el trabajo total de una sincronización.
+async function legacyChampionsSeasons(fixtures: Fixture[], year: number): Promise<LegacySeason[]> {
+  const incoming = new Set(fixtures.map((fixture) => fixture.id));
+  const ids = (await getFixtures(null))
+    .filter((fixture) => fixture.competition === "uefa.champions" && /^espn-\d+$/.test(fixture.id) && !incoming.has(fixture.id))
+    .map((fixture) => fixture.id);
+  if (ids.length > 500) throw new Error("Demasiados partidos Champions sin temporada para verificar");
+  const results: LegacySeason[] = [];
+  let index = 0;
+  async function worker() {
+    while (index < ids.length) {
+      const id = ids[index++];
+      const event = id.slice(5);
+      const response = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/summary?event=${event}`, {
+        headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(9000),
+      });
+      if (!response.ok) throw new Error(`ESPN summary respondió ${response.status} para ${id}`);
+      const payload = await response.json() as { header?: { id?: unknown; season?: { year?: unknown }; leagues?: Array<{ slug?: unknown }> } };
+      const header = payload?.header;
+      const leagues = header?.leagues;
+      const season = header?.season?.year;
+      if (header?.id !== event || !Array.isArray(leagues) || leagues.length !== 1 || leagues[0]?.slug !== "uefa.champions" || !validSeason(season) || season >= year) {
+        throw new Error(`Evidencia ESPN ambigua para ${id}`);
+      }
+      results.push({ id, season });
+    }
+  }
+  await waitForAll(Array.from({ length: Math.min(4, ids.length) }, () => worker()));
+  return results;
+}
+
 async function syncCompetition(code: string, year: number): Promise<Fixture[]> {
-  const [current, next] = await Promise.all([
+  const [current, next] = await waitForAll([
     fetchYear(code, year),
     fetchYear(code, year + 1),
   ]);
 
-  const events = [...current, ...next].filter(
-    (event) => event.season?.year === year,
-  );
+  const seasonEvents = [...current, ...next].filter((event) => event.season?.year === year);
+  for (const event of seasonEvents) {
+    if (!toFixture(event, code)) throw new Error(`Partido ESPN incompleto para ${code}: ${event.id}`);
+  }
+  const events = [...new Map(
+    seasonEvents
+      // Los partidos sin ID deben seguir llegando a la validación de completitud.
+      .map((event) => [event.id || Symbol(), event]),
+  ).values()];
   if (events.length === 0) return [];
 
   if (!isSpanishLeague(code)) {
-    return groupMatchdays(events.map((e) => toFixture(e, code)).filter((f): f is Fixture => f !== null));
+    const fixtures = events.map((event) => {
+      const fixture = toFixture(event, code);
+      if (!fixture) throw new Error(`Partido ESPN incompleto para ${code}: ${event.id}`);
+      return fixture;
+    });
+    return groupMatchdays(fixtures);
   }
 
   const calendar = await loadCalendar(code, year);
   const fixtures: Fixture[] = [];
   const assigned = new Set<string>();
-  for (const event of new Map(events.map(event => [event.id, event])).values()) {
+  for (const event of events) {
     const fixture = toFixture(event, code);
     if (!fixture) throw new Error(`Partido ESPN incompleto para ${code}: ${event.id}`);
     const competitors = event.competitions?.[0]?.competitors;
@@ -292,11 +350,11 @@ async function syncCompetition(code: string, year: number): Promise<Fixture[]> {
 }
 
 async function runSync(): Promise<SyncResult> {
+  const syncStartedAt = Date.now();
   const year = seasonYear();
   try {
-    const competitions = await Promise.all(COMPETITIONS.map(async (comp) => {
-      // No guardar un calendario parcial: el backend JSON elimina los pronósticos
-      // de los partidos ausentes. Fallar antes de escribir protege los existentes.
+    const competitions = await waitForAll(COMPETITIONS.map(async (comp) => {
+      // No actualizar ninguna competición si la respuesta es parcial.
       const fixtures = await syncCompetition(comp.code, year);
       if (fixtures.length === 0) throw new Error(`ESPN no devolvió partidos para ${comp.code}`);
       return fixtures;
@@ -307,7 +365,8 @@ async function runSync(): Promise<SyncResult> {
       return { ok: false, error: `ESPN no devolvió partidos para la temporada ${year}/${year + 1}.` };
     }
 
-    await applyFixtures(allFixtures, "espn");
+    const legacySeasons = await legacyChampionsSeasons(allFixtures, year);
+    await applyFixtures(allFixtures, "espn", year, syncStartedAt, legacySeasons);
 
     const matchdays = new Set(allFixtures.map((f) => `${f.competition}-${f.matchday}`)).size;
     return {
@@ -321,6 +380,28 @@ async function runSync(): Promise<SyncResult> {
   }
 }
 
+let inFlightSync: Promise<SyncResult> | null = null;
+let syncGeneration = 0;
+let lastCompletedSync: SyncResult | null = null;
+
+function sharedSync(): Promise<SyncResult> {
+  if (!inFlightSync) {
+    inFlightSync = runSync().then(
+      (result) => {
+        lastCompletedSync = result;
+        syncGeneration++;
+        return result;
+      },
+      (error: unknown) => {
+        syncGeneration++;
+        lastCompletedSync = null;
+        throw error;
+      },
+    ).finally(() => { inFlightSync = null; });
+  }
+  return inFlightSync;
+}
+
 export function hasLiveWindow(fixtures: Fixture[]): boolean {
   const now = Date.now();
   return fixtures.some((fixture) => {
@@ -330,6 +411,7 @@ export function hasLiveWindow(fixtures: Fixture[]): boolean {
 }
 
 export async function ensureFresh(maxAgeMs = TTL_MS): Promise<SyncResult> {
+  const generation = syncGeneration;
   const meta = await getSyncMeta();
   if (meta.lastSync && Date.now() - Date.parse(meta.lastSync) < maxAgeMs) {
     return {
@@ -340,9 +422,11 @@ export async function ensureFresh(maxAgeMs = TTL_MS): Promise<SyncResult> {
       skipped: true,
     };
   }
-  return runSync();
+  if (inFlightSync) return inFlightSync;
+  if (generation !== syncGeneration && lastCompletedSync) return lastCompletedSync;
+  return sharedSync();
 }
 
 export async function syncFixtures(): Promise<SyncResult> {
-  return runSync();
+  return sharedSync();
 }

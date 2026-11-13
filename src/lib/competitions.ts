@@ -1,11 +1,10 @@
-/** Competición soportada por la app. */
 export type Competition = {
   /** Código ESPN (slug de la URL). */
   code: string;
-  /** Nombre corto para UI. */
   name: string;
-  /** Nombre largo. */
   fullName: string;
+  landingLabel: string;
+  selectedByDefault: boolean;
   /** Número de jornadas en la fase de liga. */
   matchdays: number;
   /** Temporada por defecto (año de inicio). */
@@ -17,6 +16,8 @@ export const COMPETITIONS: Competition[] = [
     code: "uefa.champions",
     name: "Champions",
     fullName: "UEFA Champions League",
+    landingLabel: "Champions League",
+    selectedByDefault: true,
     matchdays: 8,
     defaultSeason: 2026,
   },
@@ -24,6 +25,8 @@ export const COMPETITIONS: Competition[] = [
     code: "esp.1",
     name: "La Liga",
     fullName: "LaLiga EA Sports",
+    landingLabel: "La Liga",
+    selectedByDefault: false,
     matchdays: 38,
     defaultSeason: 2026,
   },
@@ -31,6 +34,8 @@ export const COMPETITIONS: Competition[] = [
     code: "esp.2",
     name: "Hypermotion",
     fullName: "LaLiga Hypermotion",
+    landingLabel: "La Liga Hypermotion",
+    selectedByDefault: false,
     matchdays: 42,
     defaultSeason: 2026,
   },

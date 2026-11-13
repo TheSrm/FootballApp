@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { saveRetroactivePrediction } from "@/lib/actions";
 
 type Player = { id: string; name: string };
@@ -11,6 +11,13 @@ type Match = {
   homeScore: number | null;
   awayScore: number | null;
 };
+type Entry = {
+  home: number;
+  away: number;
+  pending?: boolean;
+  saved?: boolean;
+  error?: string;
+};
 
 export function RetroactivePanel({
   players,
@@ -20,34 +27,44 @@ export function RetroactivePanel({
   matches: Match[];
 }) {
   const [selectedPlayer, setSelectedPlayer] = useState(players[0]?.id ?? "");
-  const [pending, startTransition] = useTransition();
-  const [values, setValues] = useState<Record<string, { home: number; away: number }>>({});
-  const [saved, setSaved] = useState<Record<string, boolean>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [entries, setEntries] = useState<Record<string, Record<string, Entry>>>({});
 
   function setValue(id: string, side: "home" | "away", val: number) {
-    setValues((prev) => ({
+    setEntries((prev) => ({
       ...prev,
-      [id]: { home: prev[id]?.home ?? 0, away: prev[id]?.away ?? 0, [side]: val },
+      [selectedPlayer]: {
+        ...prev[selectedPlayer],
+        [id]: { ...(prev[selectedPlayer]?.[id] ?? { home: 0, away: 0 }), [side]: val },
+      },
     }));
   }
 
-  function save(id: string) {
-    const v = values[id];
-    if (!v) return;
-    startTransition(async () => {
-      const result = await saveRetroactivePrediction(selectedPlayer, id, v.home, v.away);
-      if (result.ok) {
-        setSaved((prev) => ({ ...prev, [id]: true }));
-        setErrors((prev) => {
-          const next = { ...prev };
-          delete next[id];
-          return next;
-        });
-      } else {
-        setErrors((prev) => ({ ...prev, [id]: result.error }));
-      }
-    });
+  async function save(id: string) {
+    const playerId = selectedPlayer;
+    const entry = entries[playerId]?.[id] ?? { home: 0, away: 0 };
+    if (!playerId || entry.pending) return;
+    setEntries((prev) => ({
+      ...prev,
+      [playerId]: { ...prev[playerId], [id]: { ...entry, pending: true, error: undefined } },
+    }));
+    try {
+      const result = await saveRetroactivePrediction(playerId, id, entry.home, entry.away);
+      setEntries((prev) => ({
+        ...prev,
+        [playerId]: {
+          ...prev[playerId],
+          [id]: { ...prev[playerId][id], pending: false, saved: result.ok, error: result.ok ? undefined : result.error },
+        },
+      }));
+    } catch {
+      setEntries((prev) => ({
+        ...prev,
+        [playerId]: {
+          ...prev[playerId],
+          [id]: { ...prev[playerId][id], pending: false, error: "No se pudo guardar el pronóstico." },
+        },
+      }));
+    }
   }
 
   if (matches.length === 0) return null;
@@ -85,39 +102,44 @@ export function RetroactivePanel({
                 </span>
               ) : null}
             </div>
-            {saved[m.id] ? (
-              <span className="eyebrow text-signal">Guardado</span>
+            {entries[selectedPlayer]?.[m.id]?.saved ? (
+              <span className="eyebrow text-signal" role="status">Guardado</span>
             ) : (
               <div className="flex items-center gap-2">
                 <input
                   type="number"
+                  aria-label={`Goles de ${m.home} contra ${m.away}`}
                   min={0}
                   max={20}
-                  value={values[m.id]?.home ?? 0}
+                  value={entries[selectedPlayer]?.[m.id]?.home ?? 0}
+                  disabled={entries[selectedPlayer]?.[m.id]?.pending}
                   onChange={(e) => setValue(m.id, "home", Number(e.target.value))}
                   className="w-12 border border-rule bg-paper px-1 py-0.5 text-center font-mono text-[13px]"
                 />
                 <span className="text-ink-faint">-</span>
                 <input
                   type="number"
+                  aria-label={`Goles de ${m.away} contra ${m.home}`}
                   min={0}
                   max={20}
-                  value={values[m.id]?.away ?? 0}
+                  value={entries[selectedPlayer]?.[m.id]?.away ?? 0}
+                  disabled={entries[selectedPlayer]?.[m.id]?.pending}
                   onChange={(e) => setValue(m.id, "away", Number(e.target.value))}
                   className="w-12 border border-rule bg-paper px-1 py-0.5 text-center font-mono text-[13px]"
                 />
                 <button
                   type="button"
                   onClick={() => save(m.id)}
-                  disabled={pending}
+                  disabled={!selectedPlayer || entries[selectedPlayer]?.[m.id]?.pending}
+                  aria-label={`Guardar pronóstico de ${m.home} contra ${m.away}`}
                   className="btn-plain text-[10px]"
                 >
-                  {pending ? "…" : "Guardar"}
+                  {entries[selectedPlayer]?.[m.id]?.pending ? "…" : "Guardar"}
                 </button>
               </div>
             )}
-            {errors[m.id] ? (
-              <p className="text-[11px] text-signal">{errors[m.id]}</p>
+            {entries[selectedPlayer]?.[m.id]?.error ? (
+              <p role="alert" className="text-[11px] text-signal">{entries[selectedPlayer][m.id].error}</p>
             ) : null}
           </div>
         ))}

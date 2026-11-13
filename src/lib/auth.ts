@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { createSession, deleteSession, getSessionPlayer } from "./db";
 import type { Player } from "./types";
+import { localRedirect } from "./local-redirect";
 import {
   openIdentity,
   sealIdentity,
@@ -61,7 +62,7 @@ export async function rememberOAuthState(
   next: string,
 ) {
   const store = await cookies();
-  const safeNext = next.startsWith("/") ? next : "";
+  const safeNext = localRedirect(next);
   const payload = safeNext
     ? Buffer.from(safeNext, "utf8").toString("base64url")
     : "";
@@ -87,7 +88,7 @@ export async function readOAuthState() {
       next = "";
     }
   }
-  return { state, link: link === "1", next: next.startsWith("/") ? next : "" };
+  return { state, link: link === "1", next: localRedirect(next) };
 }
 
 export async function clearOAuthState() {

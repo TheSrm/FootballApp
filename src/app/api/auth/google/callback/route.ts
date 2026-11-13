@@ -11,6 +11,7 @@ import {
 import { getGroupById, linkGoogle } from "@/lib/db";
 import { listMemberships, slugFromPath } from "@/lib/memberships";
 import { getGoogleConfig, sealIdentity, type GoogleIdentity } from "@/lib/google";
+import { selectOAuthMembership } from "@/lib/oauth-membership";
 
 export const dynamic = "force-dynamic";
 
@@ -75,10 +76,8 @@ export async function GET(request: NextRequest) {
     return fail("google");
   }
 
-  // Recordamos la cuenta para poder ofrecer «Tus porras» más adelante.
   await rememberIdentity(identity);
 
-  // Vincular con la ficha en la que ya está jugando.
   if (stored.link) {
     const player = await getCurrentPlayer();
     if (player) {
@@ -94,12 +93,7 @@ export async function GET(request: NextRequest) {
   const memberships = await listMemberships(identity.sub);
   const targetSlug = slugFromPath(stored.next);
 
-  // Si venía de un enlace, entra en esa porra; si no, en la suya si solo tiene una.
-  const membership = targetSlug
-    ? memberships.find((m) => m.group.slug === targetSlug)
-    : memberships.length === 1
-      ? memberships[0]
-      : null;
+  const membership = selectOAuthMembership(memberships, targetSlug);
 
   if (membership) {
     await setSession(membership.player);
@@ -107,13 +101,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(`/g/${membership.group.slug}`, origin));
   }
 
-  // Juega en varias y no venía de ninguna: que elija.
   if (!targetSlug && memberships.length > 1) {
     await clearPendingIdentity();
     return NextResponse.redirect(new URL("/porras", origin));
   }
 
-  // Cuenta nueva: volvemos a donde estaba con el nombre ya rellenado.
   const sealed = sealIdentity(identity);
   if (sealed) await setPendingIdentity(sealed);
   const target = stored.next || "/";
